@@ -72,18 +72,17 @@ SymVal/
 - **RTX 3090 GPU**: `2.23 ms` (PyTorch FP32 Eager) / `0.81 ms` (FP32 CUDA Graph) / **`0.55 ms`** (FP16 CUDA Graph)
 - **Desktop CPU (PyTorch FP32)**: `4.37 ms` (1 thread) / `2.55 ms` (4 threads) / `3.67–4.86 ms` end-to-end closed-loop step (vs. `23.68 ms` nominal RK2 rollout MPPI and `91.95 ms` $\mathcal{L}_1$-RK2 rollout MPPI).
 
-### 5. Zero-Shot Gazebo Harmonic (Sim 8.15.0, DART 400 Hz) Deployment Validation
-Trained exclusively in Genesis, the frozen `rel_tilt_seed11.pt` critic transfers zero-shot into **Gazebo Sim 8.15.0 (DART 400 Hz)** with unilateral cable tension ($T \ge 0$), $5\text{ cm}$ hook torques, $30\text{ ms}$ motor lag, $20\text{ ms}$ actuation delay, and wind gusts at **50 Hz (`5.35 ms` p50 end-to-end latency)**:
+### 5. 1:1 Paired Zero-Shot Genesis vs. Gazebo Harmonic (Sim 8.15.0, DART 400 Hz) Validation
+Trained exclusively in Genesis, the frozen `rel_tilt_seed11.pt` critic is evaluated **zero-shot** in **Gazebo Sim 8.15.0 (DART 400 Hz)** under a strict 1:1 physical twin of `RealisticSlungEnv` (identical `slung_reference()` trajectories, `quadrotor.urdf` inertia `[0.02, 0.02, 0.035]`, 4-motor X-Mixer saturation & slew limits, $30\text{ ms}$ motor lag, thrust efficiency $\eta$, $20\text{ ms}$ delay, $5\text{ cm}$ hook torque, unilateral $k_c=1200\text{ N/m}$ cable, body-frame induced rotor drag, and proprioceptive noise) across **20 paired OOD episodes** ($5$ canonical tasks $\times$ $4$ OOD masses $\{0.08, 0.12, 0.60, 0.65\}\text{ kg}$) at **50 Hz (`5.5 ms` p50 end-to-end latency)**:
 
-| Gazebo Scenario (OOD $m_p$, wind) | LQR–Flat Succ / RMSE / Max $\theta$ | **SymVal CEM** Succ / RMSE / Max $\theta$ |
-|---|---|---|
-| Straight ($0.52\text{ kg}$, $[1.5,0.5]\text{ m/s}$) | False / `0.218 m` / `28.5°` | **True** / **`0.188 m`** / **`25.3°`** |
-| Straight ($0.60\text{ kg}$, $[1.8,-0.8]\text{ m/s}$) | False / `0.271 m` / `28.0°` | **True** / **`0.223 m`** / **`24.9°`** |
-| 90° Turn ($0.52\text{ kg}$, $[1.2,1.0]\text{ m/s}$) | False / `0.264 m` / `38.1°` | **True** / **`0.252 m`** / **`32.4°`** |
-| 90° Turn ($0.12\text{ kg}$, $[-1.5,0.8]\text{ m/s}$) | False / `0.375 m` / `51.8°` | False (`0.083 m` final) / **`0.338 m`** / **`44.9°`** |
-| 180° U-Turn ($0.52\text{ kg}$, $[1.5,0.0]\text{ m/s}$) | True / `0.315 m` / `42.6°` | **True** / **`0.272 m`** / **`37.3°`** |
-| 180° U-Turn ($0.60\text{ kg}$, $[1.2,0.6]\text{ m/s}$) | True / `0.324 m` / `40.1°` | **True** / **`0.287 m`** / **`35.6°`** |
-| **Overall (6 OOD Scenarios)** | **2 / 6 (33.3%)** | **5 / 6 (83.3%, +50.0 pp)** |
+| Metric (20 Paired OOD Episodes) | **Genesis 1.4.7 (CUDA)** | **Gazebo Sim 8.15 (DART 400 Hz)** | Cross-Engine Δ |
+|---|---:|---:|---:|
+| LQR–Flat Overall Success | `75.0%` (15/20) | `80.0%` (16/20) | `+5.0 pp` |
+| LQR–Flat Mean RMSE / Max $\theta$ | `0.4736 m` / `40.26°` | `0.4608 m` / `39.68°` | `-0.013 m` / `-0.58°` |
+| **SymVal CEM Overall Success (Zero-Shot)** | **`100.0%` (20/20)** | **`100.0%` (20/20)** | **`0.0 pp`** |
+| **SymVal CEM Mean RMSE / Max $\theta$** | **`0.4275 m` / `37.63°`** | **`0.4112 m` / `36.70°`** | **`-0.016 m` / `-0.93°`** |
+
+Per-task success on the hardest whip maneuvers matches 1:1 across engines: **`Whip Sprint 4m`** (`25%` LQR → **`100%`** SymVal in both Genesis and Gazebo DART) and **`180° Whip U-Turn`** (`75%` LQR → **`100%`** SymVal in both Genesis and Gazebo DART).
 
 ---
 

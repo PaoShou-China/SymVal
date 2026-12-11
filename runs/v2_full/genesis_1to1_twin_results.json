@@ -1,0 +1,673 @@
+{
+  "simulator": "Genesis 1.4.7 CUDA (1:1 twin)",
+  "summary": {
+    "lqr_flat": {
+      "overall_succ_pct": 75.0,
+      "overall_crash_pct": 0.0,
+      "mean_rmse_m": 0.4736,
+      "mean_max_swing_deg": 40.26,
+      "per_task_succ_pct": {
+        "straight_ood": 100.0,
+        "turn_ood": 75.0,
+        "whip_4m_1.6s": 25.0,
+        "whip_uturn_180deg": 75.0,
+        "whip_climb_3d": 100.0
+      }
+    },
+    "cem": {
+      "overall_succ_pct": 100.0,
+      "overall_crash_pct": 0.0,
+      "mean_rmse_m": 0.4275,
+      "mean_max_swing_deg": 37.63,
+      "per_task_succ_pct": {
+        "straight_ood": 100.0,
+        "turn_ood": 100.0,
+        "whip_4m_1.6s": 100.0,
+        "whip_uturn_180deg": 100.0,
+        "whip_climb_3d": 100.0
+      }
+    }
+  },
+  "episodes": [
+    {
+      "task": "straight_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.197,
+      "final_err_m": 0.1161,
+      "max_swing_deg": 31.06
+    },
+    {
+      "task": "straight_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.2812,
+      "final_err_m": 0.0575,
+      "max_swing_deg": 29.5
+    },
+    {
+      "task": "straight_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.2811,
+      "final_err_m": 0.1056,
+      "max_swing_deg": 25.01
+    },
+    {
+      "task": "straight_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.264,
+      "final_err_m": 0.0836,
+      "max_swing_deg": 24.46
+    },
+    {
+      "task": "straight_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.1314,
+      "final_err_m": 0.062,
+      "max_swing_deg": 26.96
+    },
+    {
+      "task": "straight_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.2233,
+      "final_err_m": 0.0688,
+      "max_swing_deg": 26.24
+    },
+    {
+      "task": "straight_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.2346,
+      "final_err_m": 0.0334,
+      "max_swing_deg": 23.36
+    },
+    {
+      "task": "straight_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.2309,
+      "final_err_m": 0.0411,
+      "max_swing_deg": 22.69
+    },
+    {
+      "task": "turn_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.1806,
+      "final_err_m": 0.1197,
+      "max_swing_deg": 20.65
+    },
+    {
+      "task": "turn_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.2432,
+      "final_err_m": 0.1018,
+      "max_swing_deg": 19.55
+    },
+    {
+      "task": "turn_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": false,
+      "crashed": false,
+      "rmse_m": 0.2839,
+      "final_err_m": 0.1253,
+      "max_swing_deg": 16.7
+    },
+    {
+      "task": "turn_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.2468,
+      "final_err_m": 0.114,
+      "max_swing_deg": 16.26
+    },
+    {
+      "task": "turn_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.1082,
+      "final_err_m": 0.0717,
+      "max_swing_deg": 17.33
+    },
+    {
+      "task": "turn_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.1807,
+      "final_err_m": 0.0804,
+      "max_swing_deg": 17.17
+    },
+    {
+      "task": "turn_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.2157,
+      "final_err_m": 0.0404,
+      "max_swing_deg": 16.05
+    },
+    {
+      "task": "turn_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.2009,
+      "final_err_m": 0.0461,
+      "max_swing_deg": 15.2
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": false,
+      "crashed": false,
+      "rmse_m": 0.7858,
+      "final_err_m": 0.1194,
+      "max_swing_deg": 74.94
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.8635,
+      "final_err_m": 0.0668,
+      "max_swing_deg": 53.25
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": false,
+      "crashed": false,
+      "rmse_m": 0.8471,
+      "final_err_m": 0.2104,
+      "max_swing_deg": 40.13
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": false,
+      "crashed": false,
+      "rmse_m": 0.8167,
+      "final_err_m": 0.1817,
+      "max_swing_deg": 39.75
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "cem",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.7385,
+      "final_err_m": 0.0754,
+      "max_swing_deg": 71.81
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "cem",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.8178,
+      "final_err_m": 0.068,
+      "max_swing_deg": 52.74
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "cem",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.8049,
+      "final_err_m": 0.0927,
+      "max_swing_deg": 39.82
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "cem",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.8002,
+      "final_err_m": 0.0738,
+      "max_swing_deg": 39.44
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.6111,
+      "final_err_m": 1.5596,
+      "max_swing_deg": 63.76
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": false,
+      "crashed": false,
+      "rmse_m": 0.376,
+      "final_err_m": 1.5802,
+      "max_swing_deg": 53.05
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.5551,
+      "final_err_m": 1.5768,
+      "max_swing_deg": 41.86
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.4949,
+      "final_err_m": 1.5771,
+      "max_swing_deg": 42.45
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "cem",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.5474,
+      "final_err_m": 1.5781,
+      "max_swing_deg": 59.19
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "cem",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.3495,
+      "final_err_m": 1.5699,
+      "max_swing_deg": 45.76
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "cem",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.5122,
+      "final_err_m": 1.5777,
+      "max_swing_deg": 39.79
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "cem",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.4539,
+      "final_err_m": 1.5946,
+      "max_swing_deg": 39.89
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.4325,
+      "final_err_m": 0.0711,
+      "max_swing_deg": 63.93
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.4837,
+      "final_err_m": 0.0458,
+      "max_swing_deg": 53.91
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.6489,
+      "final_err_m": 0.0467,
+      "max_swing_deg": 47.11
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.5789,
+      "final_err_m": 0.045,
+      "max_swing_deg": 47.82
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "cem",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.3722,
+      "final_err_m": 0.0967,
+      "max_swing_deg": 60.64
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "cem",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.4673,
+      "final_err_m": 0.0716,
+      "max_swing_deg": 53.28
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "cem",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.6145,
+      "final_err_m": 0.088,
+      "max_swing_deg": 43.27
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "cem",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "rmse_m": 0.546,
+      "final_err_m": 0.0968,
+      "max_swing_deg": 42.03
+    }
+  ]
+}

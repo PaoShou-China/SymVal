@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Zero-shot closed-loop Gazebo Harmonic (Sim 8, DART 400 Hz) validation for SymVal.
+"""1:1 Genesis-matched zero-shot Gazebo Harmonic (Sim 8, DART 400 Hz) benchmark for SymVal.
 
-Runs in system Python 3.10 with `gz.sim8` (`TestFixture`) and communicates with the
-50 Hz `deploy/symval_runtime.py --serve` controller over localhost TCP (<0.1 ms IPC).
+Runs in system Python 3.10 with `gz.sim8` (`TestFixture`) and queries the 50 Hz
+`deploy/symval_runtime.py --serve` controller over localhost TCP.
 
-Physics modeled inside Gazebo Harmonic DART (400 Hz substeps):
-  - Rigid-body 1.0 kg quadrotor + unknown-mass suspended payload in DART
-  - Axial under-belly hook offset h = 0.05 m injecting swing-coupled attitude torque
-  - Strictly unilateral cable tension T >= 0 (active only when ||p_p - p_h|| >= L = 1.0 m)
-  - 400 Hz SO(3) attitude stabilizer + first-order motor lag (tau_m = 30 ms) + 20 ms delay
-  - Aerodynamic wind drag on quadrotor & payload
+Matches `envs/slung_load_realistic.py` parameter-for-parameter:
+  - Exact canonical `slung_reference()` trajectories & K=6 knot previews from `envs/slung_load.py`
+  - Exact quadrotor mass (1.0 kg), inertia (0.02, 0.02, 0.035), hook offset (h = 0.05 m)
+  - Exact 4-motor X-Mixer (_ARM_XY=0.1414, _KM_OVER_KF=0.02, [0, 5 N] saturation, slew 0.25)
+  - Exact 400 Hz first-order motor lag tau_m, thrust efficiency eta, 1-step (20 ms) action delay
+  - Exact unilateral Kelvin-Voigt cable (L = 1.0 m, k_c = 1200 N/m, c_c = 25 N*s/m, T >= 0)
+  - Exact body-frame induced rotor drag ([0.25, 0.25, 0.15] + 0.04 quad) & payload drag (0.0024)
+  - Exact proprioceptive observation noise & frozen `configs/slung_load.json` acceptance criteria
 """
 from __future__ import annotations
 
@@ -29,66 +31,44 @@ from gz.sim8 import Link, Model, TestFixture, World, world_entity
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SDF_TEMPLATE = Path(__file__).resolve().parent / "symval_slung_load.sdf"
 
-# Reference trajectory generator (exact NumPy mirror of envs/slung_load.py canonical tasks)
-KNOT_INDICES = np.array([0, 6, 14, 26, 42, 63], dtype=np.int32)
 DT_CTRL = 0.02
 SUBSTEPS = 8
 DT_SIM = DT_CTRL / SUBSTEPS  # 0.0025 s (400 Hz)
 L_CABLE = 1.0
 H_HOOK = 0.05
+K_CABLE = 1200.0
+C_CABLE = 25.0
 M_NOM = 1.35
 G_ACC = 9.81
-INERTIA = np.array([0.008, 0.008, 0.015], dtype=np.float64)
+INERTIA = np.array([0.02, 0.02, 0.035], dtype=np.float64)
+ARM_XY = 0.1414
+KM_OVER_KF = 0.02
+MAX_MOTOR_THRUST = 5.0
+ACT_LOW = np.array([-5.0, -5.0, -3.5], dtype=np.float64)
+ACT_HIGH = np.array([5.0, 5.0, 6.0], dtype=np.float64)
+ACT_MAX_DELTA = 1.2
+MOTOR_MAX_DELTA = 0.25
 
+B_MIX = np.array(
+    [
+        [1.0, 1.0, 1.0, 1.0],
+        [ARM_XY, ARM_XY, -ARM_XY, -ARM_XY],
+        [-ARM_XY, ARM_XY, ARM_XY, -ARM_XY],
+        [KM_OVER_KF, -KM_OVER_KF, KM_OVER_KF, -KM_OVER_KF],
+    ],
+    dtype=np.float64,
+)
+B_INV = np.linalg.inv(B_MIX)
 
-def min_jerk(tau: float) -> Tuple[float, float, float]:
-    """Smooth 5th-order minimum-jerk profile s(tau), s'(tau), s''(tau) for tau in [0, 1]."""
-    if tau <= 0.0:
-        return 0.0, 0.0, 0.0
-    if tau >= 1.0:
-        return 1.0, 0.0, 0.0
-    s = 10 * tau**3 - 15 * tau**4 + 6 * tau**5
-    ds = 30 * tau**2 - 60 * tau**3 + 30 * tau**4
-    dds = 60 * tau - 180 * tau**2 + 120 * tau**3
-    return s, ds, dds
-
-
-def task_reference(t: float, task: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Payload reference (p_ref, v_ref, a_ref) starting at (0, 0, 1.45)."""
-    p0 = np.array([0.0, 0.0, 1.45], dtype=np.float64)
-    if task == "straight":
-        T = 2.6
-        s, ds, dds = min_jerk(t / T)
-        disp = np.array([3.5, 0.0, 0.0])
-        return p0 + s * disp, (ds / T) * disp, (dds / (T * T)) * disp
-    if task == "turn_90":
-        T1, T2 = 1.8, 1.8
-        if t < T1:
-            s, ds, dds = min_jerk(t / T1)
-            d1 = np.array([2.2, 0.0, 0.0])
-            return p0 + s * d1, (ds / T1) * d1, (dds / (T1 * T1)) * d1
-        s, ds, dds = min_jerk((t - T1) / T2)
-        d2 = np.array([0.0, 2.2, 0.0])
-        return p0 + np.array([2.2, 0.0, 0.0]) + s * d2, (ds / T2) * d2, (dds / (T2 * T2)) * d2
-    if task == "uturn_180":
-        # Outbound +1.25 m in 1.2 s, immediate reversal back to 0.0 m in 1.4 s
-        T1, T2 = 1.2, 1.4
-        if t < T1:
-            s, ds, dds = min_jerk(t / T1)
-            d1 = np.array([1.25, 0.0, 0.0])
-            return p0 + s * d1, (ds / T1) * d1, (dds / (T1 * T1)) * d1
-        s, ds, dds = min_jerk((t - T1) / T2)
-        d2 = np.array([-1.25, 0.0, 0.0])
-        return p0 + np.array([1.25, 0.0, 0.0]) + s * d2, (ds / T2) * d2, (dds / (T2 * T2)) * d2
-    raise ValueError(f"Unknown task: {task}")
-
-
-def ref_preview_knots(t: float, task: str) -> List[List[float]]:
-    rows = []
-    for k in KNOT_INDICES:
-        p, v, a = task_reference(t + float(k) * DT_CTRL, task)
-        rows.append(np.concatenate((p, v, a)).tolist())
-    return rows
+# 20 paired OOD episodes: 5 canonical tasks x 4 strict OOD masses {0.08, 0.12, 0.60, 0.65} kg
+PAIRED_TASKS = ["straight_ood", "turn_ood", "whip_4m_1.6s", "whip_uturn_180deg", "whip_climb_3d"]
+PAIRED_CONDITIONS = [
+    # (payload_mass_kg, thrust_eff_eta, motor_lag_s, wind_xy_mps)
+    (0.08, 0.96, 0.030, (1.2, 0.4)),
+    (0.12, 1.02, 0.028, (-1.4, 0.7)),
+    (0.60, 0.94, 0.032, (1.5, -0.6)),
+    (0.65, 0.98, 0.030, (1.2, 0.8)),
+]
 
 
 def quat_wxyz_to_rotmat(q: np.ndarray) -> np.ndarray:
@@ -103,8 +83,10 @@ def quat_wxyz_to_rotmat(q: np.ndarray) -> np.ndarray:
     )
 
 
-def so3_inner_loop(a_cmd: np.ndarray, R: np.ndarray, omega_b: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-    """Exact 400 Hz SO(3) attitude controller returning (F_world, tau_world)."""
+def inner_attitude_mixer(
+    a_cmd: np.ndarray, R: np.ndarray, omega_b: np.ndarray, motors_prev: np.ndarray
+) -> np.ndarray:
+    """Exact NumPy mirror of envs/slung_load.py:_inner_attitude_mixer()."""
     F_d = M_NOM * np.array([a_cmd[0], a_cmd[1], a_cmd[2] + G_ACC], dtype=np.float64)
     F_dz = max(float(F_d[2]), 0.25 * M_NOM * G_ACC)
     xy_norm = float(np.linalg.norm(F_d[:2]))
@@ -126,14 +108,19 @@ def so3_inner_loop(a_cmd: np.ndarray, R: np.ndarray, omega_b: np.ndarray) -> Tup
     e_R = np.array([err_mat[2, 1], err_mat[0, 2], err_mat[1, 0]], dtype=np.float64)
     kR = np.array([1.8, 1.8, 0.5])
     kW = np.array([0.32, 0.32, 0.14])
-    tau_b = -kR * e_R - kW * omega_b + np.cross(omega_b, INERTIA * omega_b)
-    tau_b = np.clip(tau_b, -1.5, 1.5)
-    return T_d * b3, R @ tau_b
+    tau_d = -kR * e_R - kW * omega_b + np.cross(omega_b, INERTIA * omega_b)
+
+    wrench = np.array([T_d, tau_d[0], tau_d[1], tau_d[2]], dtype=np.float64)
+    f_motor = B_INV @ wrench
+    u_raw = np.sqrt(np.clip(f_motor, 0.0, MAX_MOTOR_THRUST) / MAX_MOTOR_THRUST)
+    lo = np.clip(motors_prev - MOTOR_MAX_DELTA, 0.0, 1.0)
+    hi = np.clip(motors_prev + MOTOR_MAX_DELTA, 0.0, 1.0)
+    return np.clip(u_raw, lo, hi)
 
 
 class SymValTCPClient:
     def __init__(self, host: str = "127.0.0.1", port: int = 5555):
-        self.sock = socket.create_connection((host, port), timeout=15.0)
+        self.sock = socket.create_connection((host, port), timeout=30.0)
         self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.f_in = self.sock.makefile("r", encoding="utf-8")
         self.f_out = self.sock.makefile("w", encoding="utf-8")
@@ -152,57 +139,70 @@ class SymValTCPClient:
 def run_gazebo_episode(
     client: SymValTCPClient,
     task: str,
+    task_refs: dict,
     planner: str,
     payload_mass: float,
-    wind_xy: Tuple[float, float] = (0.0, 0.0),
-    duration_s: float = 6.5,
-    tau_m: float = 0.030,
+    thrust_eff: float,
+    tau_m: float,
+    wind_xy: Tuple[float, float],
+    seed: int = 11,
 ) -> dict:
-    """Run one complete closed-loop Gazebo Harmonic (DART 400 Hz) episode."""
-    sdf_xml = SDF_TEMPLATE.read_text(encoding="utf-8").replace("__PAYLOAD_MASS__", f"{payload_mass:.4f}")
+    """Run one 1:1 Genesis-matched episode in Gazebo Harmonic (DART 400 Hz)."""
+    stretch0 = (payload_mass * G_ACC) / K_CABLE
+    quad_z0 = 1.0 + L_CABLE + H_HOOK + stretch0
+    sdf_xml = (
+        SDF_TEMPLATE.read_text(encoding="utf-8")
+        .replace("__PAYLOAD_MASS__", f"{payload_mass:.4f}")
+        .replace("__QUAD_Z__", f"{quad_z0:.5f}")
+    )
     with tempfile.NamedTemporaryFile("w", suffix=".sdf", delete=False, encoding="utf-8") as tf:
         tf.write(sdf_xml)
         sdf_path = tf.name
 
+    ep_steps = int(task_refs["episode_steps"])
+    p_refs = task_refs["p_ref"]
+    v_refs = task_refs["v_ref"]
+    a_refs = task_refs["a_ref"]
+    previews = task_refs["ref_previews"]
+    rng = np.random.default_rng(seed)
+    u_hov = math.sqrt(M_NOM * G_ACC / 20.0)
+    alpha_m = 1.0 - math.exp(-DT_SIM / max(tau_m, 1e-4))
+    wind_vec = np.array([wind_xy[0], wind_xy[1], 0.0], dtype=np.float64)
+
     fixture = TestFixture(sdf_path)
-    state_cache: Dict[str, object] = {
+    st: Dict[str, object] = {
         "inited": False,
         "quad_link": None,
         "load_link": None,
         "substep": 0,
-        "a_cmd_delayed": np.zeros(3),
-        "a_cmd_queue": [np.zeros(3)],  # 1-step (20 ms) actuation delay
-        "F_filt": np.array([0.0, 0.0, (1.0 + payload_mass) * G_ACC]),
-        "tau_filt": np.zeros(3),
+        "prev_a_exec": np.zeros(3),
+        "a_queue": [np.zeros(3)],  # 1-step (20 ms) actuation delay
+        "motors_cmd": np.full(4, u_hov, dtype=np.float64),
+        "motors_phys": np.full(4, u_hov, dtype=np.float64),
         "crashed": False,
         "latencies_ms": [],
         "pos_errs": [],
         "swing_degs": [],
-        "tensions": [],
         "slack_steps": 0,
-        "settle_streak": 0,
+        "hold_steps": 0,
         "settled": False,
         "settle_time_s": None,
     }
-    wind_vec = np.array([wind_xy[0], wind_xy[1], 0.0], dtype=np.float64)
-    alpha_lag = DT_SIM / max(tau_m + DT_SIM, 1e-6)
 
     def on_pre_update(info, ecm):
-        if not state_cache["inited"]:
+        if not st["inited"]:
             w_ent = world_entity(ecm)
             world = World(w_ent)
-            q_model = Model(world.model_by_name(ecm, "quadrotor"))
-            p_model = Model(world.model_by_name(ecm, "payload"))
-            ql = Link(q_model.link_by_name(ecm, "base_link"))
-            pl = Link(p_model.link_by_name(ecm, "payload_link"))
+            ql = Link(Model(world.model_by_name(ecm, "quadrotor")).link_by_name(ecm, "base_link"))
+            pl = Link(Model(world.model_by_name(ecm, "payload")).link_by_name(ecm, "payload_link"))
             ql.enable_velocity_checks(ecm, True)
             pl.enable_velocity_checks(ecm, True)
-            state_cache["quad_link"] = ql
-            state_cache["load_link"] = pl
-            state_cache["inited"] = True
+            st["quad_link"] = ql
+            st["load_link"] = pl
+            st["inited"] = True
 
-        ql: Link = state_cache["quad_link"]
-        pl: Link = state_cache["load_link"]
+        ql: Link = st["quad_link"]
+        pl: Link = st["load_link"]
         q_pose = ql.world_pose(ecm)
         p_pose = pl.world_pose(ecm)
         qv = ql.world_linear_velocity(ecm)
@@ -218,148 +218,177 @@ def run_gazebo_episode(
 
         R = quat_wxyz_to_rotmat(qq)
         omega_b = R.T @ ww
-        substep = int(state_cache["substep"])
-        t_now = substep * DT_SIM
+        substep = int(st["substep"])
 
-        # 50 Hz outer-loop control call
+        # 50 Hz outer-loop control
         if substep % SUBSTEPS == 0:
-            p_ref, v_ref, a_ref = task_reference(t_now, task)
+            k_step = min(substep // SUBSTEPS, ep_steps)
+            p_ref = np.asarray(p_refs[k_step], dtype=np.float64)
+            v_ref = np.asarray(v_refs[k_step], dtype=np.float64)
+            a_ref = np.asarray(a_refs[k_step], dtype=np.float64)
+
+            # Match RealisticSlungEnv.get_noisy_state_dict()
+            pq_n = pq + 0.005 * rng.standard_normal(3)
+            vq_n = vq + 0.020 * rng.standard_normal(3)
+            wb_n = omega_b + 0.020 * rng.standard_normal(3)
+            pp_n = pp + 0.008 * rng.standard_normal(3)
+            vp_n = vp + 0.050 * rng.standard_normal(3)
+
             obs = {
-                "quad_pos": pq.tolist(),
-                "quad_vel": vq.tolist(),
+                "quad_pos": pq_n.tolist(),
+                "quad_vel": vq_n.tolist(),
                 "quad_quat": qq.tolist(),
-                "quad_omega": ww.tolist(),
-                "omega_in_world": True,
-                "payload_pos": pp.tolist(),
-                "payload_vel": vp.tolist(),
+                "quad_omega": wb_n.tolist(),
+                "omega_in_world": False,
+                "payload_pos": pp_n.tolist(),
+                "payload_vel": vp_n.tolist(),
                 "p_ref": p_ref.tolist(),
                 "v_ref": v_ref.tolist(),
                 "a_ref": a_ref.tolist(),
                 "yaw_ref": 0.0,
             }
             if substep == 0:
-                client.call({"cmd": "reset", "planner": planner, "obs": obs})
-            resp = client.call({"cmd": "step", "obs": obs, "ref_preview": ref_preview_knots(t_now, task)})
-            a_new = np.asarray(resp["a_des"], dtype=np.float64)
-            state_cache["latencies_ms"].append(float(resp["latency_ms"]))
-            state_cache["a_cmd_delayed"] = state_cache["a_cmd_queue"].pop(0)
-            state_cache["a_cmd_queue"].append(a_new)
+                client.call({"cmd": "reset", "planner": planner, "obs": obs, "seed": seed})
+            resp = client.call({"cmd": "step", "obs": obs, "ref_preview": previews[k_step]})
+            a_raw = np.asarray(resp["a_des"], dtype=np.float64)
+            st["latencies_ms"].append(float(resp["latency_ms"]))
 
-            # Metrics
-            d_qp = pp - pq
-            q_hat = d_qp / max(float(np.linalg.norm(d_qp)), 1e-6)
-            swing_deg = math.degrees(math.acos(float(np.clip(-q_hat[2], -1.0, 1.0))))
+            # Exact action box + slew clamp + 1-step (20 ms) actuation delay
+            lo_a = np.maximum(ACT_LOW, st["prev_a_exec"] - ACT_MAX_DELTA)
+            hi_a = np.minimum(ACT_HIGH, st["prev_a_exec"] + ACT_MAX_DELTA)
+            a_exec = np.clip(a_raw, lo_a, hi_a)
+            st["prev_a_exec"] = a_exec
+            a_applied = st["a_queue"].pop(0)
+            st["a_queue"].append(a_exec)
+            st["motors_cmd"] = inner_attitude_mixer(a_applied, R, omega_b, st["motors_cmd"])
+
+            # Exact acceptance criteria from configs/slung_load.json
+            r_hook_w = -H_HOOK * R[:, 2]
+            p_hook = pq + r_hook_w
+            v_hook = vq + np.cross(ww, r_hook_w)
+            d_hp = pp - p_hook
+            q_hat = d_hp / max(float(np.linalg.norm(d_hp)), 1e-6)
+            dv = vp - v_hook
+            q_hat_dot = (dv - np.dot(dv, q_hat) * q_hat) / L_CABLE
+            swing_rad = math.acos(float(np.clip(-q_hat[2], -1.0, 1.0)))
+            swing_vel = float(np.linalg.norm(np.cross(q_hat, q_hat_dot)))
+            tilt_rad = math.acos(float(np.clip(R[2, 2], -1.0, 1.0)))
             pos_err = float(np.linalg.norm(pp - p_ref))
             vel_err = float(np.linalg.norm(vp - v_ref))
-            state_cache["pos_errs"].append(pos_err)
-            state_cache["swing_degs"].append(swing_deg)
-            if pq[2] < 0.25 or pp[2] < 0.08 or swing_deg > 85.0:
-                state_cache["crashed"] = True
-            if pos_err <= 0.15 and vel_err <= 0.15 and swing_deg <= 5.0 and t_now >= 2.4:
-                state_cache["settle_streak"] += 1
-                if state_cache["settle_streak"] >= 50 and not state_cache["settled"]:
-                    state_cache["settled"] = True
-                    state_cache["settle_time_s"] = round(t_now, 2)
+
+            st["pos_errs"].append(pos_err)
+            st["swing_degs"].append(math.degrees(swing_rad))
+
+            if (
+                pq[2] < 0.5
+                or pq[2] > 4.5
+                or pp[2] < 0.15
+                or tilt_rad > 1.3089969
+                or float(np.linalg.norm(omega_b)) > 15.0
+            ):
+                st["crashed"] = True
+            if (
+                pos_err <= 0.15
+                and vel_err <= 0.15
+                and swing_rad <= 0.08726646
+                and swing_vel <= 0.25
+            ):
+                st["hold_steps"] += 1
+                if st["hold_steps"] >= 50 and not st["settled"]:
+                    st["settled"] = True
+                    st["settle_time_s"] = round(k_step * DT_CTRL, 2)
             else:
-                state_cache["settle_streak"] = 0
+                st["hold_steps"] = 0
 
-        # 400 Hz inner attitude loop + first-order motor lag
-        F_des, tau_des = so3_inner_loop(state_cache["a_cmd_delayed"], R, omega_b)
-        state_cache["F_filt"] = (1.0 - alpha_lag) * state_cache["F_filt"] + alpha_lag * F_des
-        state_cache["tau_filt"] = (1.0 - alpha_lag) * state_cache["tau_filt"] + alpha_lag * tau_des
+        # 400 Hz motor lag + 4-motor X-Mixer wrench with thrust efficiency eta
+        u_phys = st["motors_phys"] + alpha_m * (st["motors_cmd"] - st["motors_phys"])
+        st["motors_phys"] = np.clip(u_phys, 0.0, 1.0)
+        f_eff = MAX_MOTOR_THRUST * (st["motors_phys"] ** 2) * thrust_eff
+        wrench_b = B_MIX @ f_eff
+        F_prop_w = wrench_b[0] * R[:, 2]
+        tau_prop_w = R @ wrench_b[1:4]
 
-        # Unilateral cable tension T >= 0 + under-belly hook torque (h = 0.05 m)
-        r_hook_w = R @ np.array([0.0, 0.0, -H_HOOK])
+        # 400 Hz unilateral Kelvin-Voigt cable (k_c=1200, c_c=25) + 5 cm hook torque
+        r_hook_w = -H_HOOK * R[:, 2]
         p_hook = pq + r_hook_w
         v_hook = vq + np.cross(ww, r_hook_w)
         diff = pp - p_hook
         dist = float(np.linalg.norm(diff))
         q_c = diff / max(dist, 1e-6)
-        stretch = dist - L_CABLE
-        if stretch > 0.0:
-            v_rel = float(np.dot(vp - v_hook, q_c))
-            T = max(0.0, 2500.0 * stretch + 18.0 * v_rel)
+        if dist > L_CABLE:
+            r_dot = float(np.dot(vp - v_hook, q_c))
+            T = max(0.0, K_CABLE * (dist - L_CABLE) + C_CABLE * r_dot)
         else:
             T = 0.0
-            state_cache["slack_steps"] += 1
-        state_cache["tensions"].append(T)
-        F_cable_on_quad = T * q_c
-        F_cable_on_load = -T * q_c
-        tau_hook = np.cross(r_hook_w, F_cable_on_quad)
+            st["slack_steps"] += 1
+        F_q_cable = T * q_c
+        F_p_cable = -T * q_c
+        tau_hook_w = np.cross(r_hook_w, F_q_cable)
 
-        # Real aerodynamic drag matching envs/slung_load_realistic.py (r = 5 cm payload sphere)
-        v_rel_q = vq - wind_vec
-        v_rel_p = vp - wind_vec
-        F_drag_q = -np.array([0.25, 0.25, 0.15]) * v_rel_q - 0.04 * float(np.linalg.norm(v_rel_q)) * v_rel_q
-        F_drag_p = -0.0024 * float(np.linalg.norm(v_rel_p)) * v_rel_p
+        # 400 Hz body-frame induced rotor drag + payload sphere drag
+        vr_q = vq - wind_vec
+        vr_p = vp - wind_vec
+        vr_q_b = R.T @ vr_q
+        F_drag_q = -R @ (np.array([0.25, 0.25, 0.15]) * vr_q_b) - 0.04 * float(np.linalg.norm(vr_q)) * vr_q
+        F_drag_p = -0.0024 * float(np.linalg.norm(vr_p)) * vr_p
 
-        F_q_tot = state_cache["F_filt"] + F_cable_on_quad + F_drag_q
-        tau_q_tot = state_cache["tau_filt"] + tau_hook
-        F_p_tot = F_cable_on_load + F_drag_p
-
-        ql.add_world_wrench(ecm, Vector3d(*F_q_tot), Vector3d(*tau_q_tot))
-        pl.add_world_force(ecm, Vector3d(*F_p_tot))
-        state_cache["substep"] = substep + 1
+        ql.add_world_wrench(ecm, Vector3d(*(F_prop_w + F_q_cable + F_drag_q)), Vector3d(*(tau_prop_w + tau_hook_w)))
+        pl.add_world_force(ecm, Vector3d(*(F_p_cable + F_drag_p)))
+        st["substep"] = substep + 1
 
     fixture.on_pre_update(on_pre_update)
     fixture.finalize()
-
-    total_substeps = int(round(duration_s / DT_SIM))
+    total_substeps = ep_steps * SUBSTEPS
     fixture.server().run(True, total_substeps, False)
     Path(sdf_path).unlink(missing_ok=True)
 
-    errs = np.asarray(state_cache["pos_errs"], dtype=np.float64)
-    swings = np.asarray(state_cache["swing_degs"], dtype=np.float64)
-    lats = np.asarray(state_cache["latencies_ms"], dtype=np.float64)
+    errs = np.asarray(st["pos_errs"], dtype=np.float64)
+    swings = np.asarray(st["swing_degs"], dtype=np.float64)
+    lats = np.asarray(st["latencies_ms"], dtype=np.float64)
     return {
         "task": task,
         "planner": planner,
         "payload_mass_kg": payload_mass,
+        "thrust_eff": thrust_eff,
+        "tau_m_s": tau_m,
         "wind_xy_mps": list(wind_xy),
-        "success": bool(state_cache["settled"] and not state_cache["crashed"]),
-        "crashed": bool(state_cache["crashed"]),
-        "settle_time_s": state_cache["settle_time_s"],
+        "success": bool(st["settled"] and not st["crashed"]),
+        "crashed": bool(st["crashed"]),
+        "settle_time_s": st["settle_time_s"],
         "rmse_m": round(float(np.sqrt(np.mean(errs**2))), 4),
         "final_err_m": round(float(errs[-1]), 4),
         "max_swing_deg": round(float(np.max(swings)), 2),
-        "final_swing_deg": round(float(swings[-1]), 2),
-        "slack_frac_pct": round(100.0 * state_cache["slack_steps"] / max(total_substeps, 1), 2),
+        "slack_frac_pct": round(100.0 * st["slack_steps"] / max(total_substeps, 1), 2),
         "ctrl_latency_p50_ms": round(float(np.median(lats)), 2),
         "ctrl_latency_p95_ms": round(float(np.percentile(lats, 95)), 2),
     }
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Zero-shot Gazebo Harmonic (Sim 8) closed-loop validation")
+    ap = argparse.ArgumentParser(description="1:1 Genesis-matched Gazebo Harmonic (Sim 8) benchmark")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=5555)
     ap.add_argument("--out", default=str(REPO_ROOT / "runs/v2_full/gazebo_sim_results.json"))
     args = ap.parse_args()
 
-    scenarios = [
-        ("straight", 0.52, (1.5, 0.5)),
-        ("straight", 0.60, (1.8, -0.8)),
-        ("turn_90", 0.52, (1.2, 1.0)),
-        ("turn_90", 0.12, (-1.5, 0.8)),
-        ("uturn_180", 0.52, (1.5, 0.0)),
-        ("uturn_180", 0.60, (1.2, 0.6)),
-    ]
-
     client = SymValTCPClient(args.host, args.port)
     results = []
     try:
-        for task, mp, wind in scenarios:
-            for planner in ("lqr_flat", "cem"):
-                t0 = time.perf_counter()
-                res = run_gazebo_episode(client, task, planner, mp, wind)
-                wall = time.perf_counter() - t0
-                results.append(res)
-                print(
-                    f"[Gazebo Sim 8 DART] {task:10s} mp={mp:.2f}kg wind={wind} | {planner:8s} | "
-                    f"succ={str(res['success']):5s} rmse={res['rmse_m']:.3f}m final={res['final_err_m']:.3f}m "
-                    f"max_sw={res['max_swing_deg']:5.1f}deg lat={res['ctrl_latency_p50_ms']:.2f}ms ({wall:.1f}s)",
-                    flush=True,
-                )
+        for task in PAIRED_TASKS:
+            task_refs = client.call({"cmd": "get_task_refs", "task": task})
+            for idx, (mp, eta, tau_m, wind) in enumerate(PAIRED_CONDITIONS):
+                for planner in ("lqr_flat", "cem"):
+                    res = run_gazebo_episode(
+                        client, task, task_refs, planner, mp, eta, tau_m, wind, seed=11 + idx
+                    )
+                    results.append(res)
+                    print(
+                        f"[Gazebo DART] {task:18s} mp={mp:.2f} eta={eta:.2f} | {planner:8s} | "
+                        f"succ={str(res['success']):5s} crash={str(res['crashed']):5s} "
+                        f"rmse={res['rmse_m']:.3f}m max_sw={res['max_swing_deg']:5.1f}deg "
+                        f"lat={res['ctrl_latency_p50_ms']:.2f}ms",
+                        flush=True,
+                    )
     finally:
         try:
             client.call({"cmd": "shutdown"})
@@ -367,14 +396,42 @@ def main() -> None:
             pass
         client.close()
 
+    # Summarize per-task & overall
+    summary_by_planner = {}
+    for pl in ("lqr_flat", "cem"):
+        sub = [r for r in results if r["planner"] == pl]
+        summary_by_planner[pl] = {
+            "overall_succ_pct": round(100.0 * sum(r["success"] for r in sub) / len(sub), 1),
+            "overall_crash_pct": round(100.0 * sum(r["crashed"] for r in sub) / len(sub), 1),
+            "mean_rmse_m": round(float(np.mean([r["rmse_m"] for r in sub])), 4),
+            "mean_max_swing_deg": round(float(np.mean([r["max_swing_deg"] for r in sub])), 2),
+            "per_task_succ_pct": {
+                t: round(
+                    100.0
+                    * sum(r["success"] for r in sub if r["task"] == t)
+                    / max(sum(1 for r in sub if r["task"] == t), 1),
+                    1,
+                )
+                for t in PAIRED_TASKS
+            },
+        }
+    print("\n=== GAZEBO SIM 8 (DART 400 Hz) 20-EPISODE SUMMARY ===", flush=True)
+    print(json.dumps(summary_by_planner, indent=2), flush=True)
+
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    summary = {
-        "simulator": "Gazebo Sim 8.15.0 (Harmonic, DART 400 Hz)",
-        "control_rate_hz": 50,
-        "scenarios": results,
-    }
-    out_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    out_path.write_text(
+        json.dumps(
+            {
+                "simulator": "Gazebo Sim 8.15.0 (Harmonic, DART 400 Hz, 1:1 Genesis physics)",
+                "control_rate_hz": 50,
+                "summary": summary_by_planner,
+                "episodes": results,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     print(f"[saved] {out_path}", flush=True)
 
 

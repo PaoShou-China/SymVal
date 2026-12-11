@@ -26,7 +26,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from envs.slung_load import load_slung_config, swing_metrics_from_cable
+from envs.slung_load import load_slung_config, slung_reference, swing_metrics_from_cable
+from mbrl.scenarios import make_canonical_eval_cfg
 from mbrl.minimal_v2 import (
     CrossAttnSequenceValueNet,
     MinimalResidualMPPI,
@@ -169,13 +170,18 @@ class SymValDeployController:
         pp = torch.tensor(obs["payload_pos"], dtype=torch.float32, device=self.device).view(1, 3)
         vp = torch.tensor(obs["payload_vel"], dtype=torch.float32, device=self.device).view(1, 3)
 
-        d = pp - pq
+        # Match RealisticSlungEnv.get_state_dict() with h = 0.05 m axial under-belly hook
+        r_hook_w = -0.05 * R[:, :, 2]
+        omega_w_t = torch.tensor(omega_w if obs.get("omega_in_world", True) else (R_np @ omega_w), dtype=torch.float32, device=self.device).view(1, 3)
+        p_hook = pq + r_hook_w
+        v_hook = vq + torch.linalg.cross(omega_w_t, r_hook_w, dim=-1)
+        d = pp - p_hook
         r = d.norm(dim=-1, keepdim=True).clamp_min(1e-6)
         q_hat = d / r
-        dv = vp - vq
+        dv = vp - v_hook
         q_hat_dot = (dv - (dv * q_hat).sum(dim=-1, keepdim=True) * q_hat) / self.L_actual
-        pp_obs = pq + self.L_actual * q_hat
-        vp_obs = vq + self.L_actual * q_hat_dot
+        pp_obs = p_hook + self.L_actual * q_hat
+        vp_obs = v_hook + self.L_actual * q_hat_dot
         theta, omega_sw = swing_metrics_from_cable(q_hat, q_hat_dot)
 
         p_ref = torch.tensor(obs["p_ref"], dtype=torch.float32, device=self.device).view(1, 3)
@@ -320,6 +326,28 @@ def serve_tcp(controller: SymValDeployController, host: str = "127.0.0.1", port:
                     elif cmd == "step":
                         rp = req.get("ref_preview", None)
                         resp = controller.step(req["obs"], np.asarray(rp, dtype=np.float32) if rp is not None else None)
+                    elif cmd == "get_task_refs":
+                        task_name = str(req["task"])
+                        c_ev, tm_ev = make_canonical_eval_cfg(controller.cfg, task_name)
+                        tid = 1 if "turn" in tm_ev else 0
+                        ep_steps = int(c_ev["tasks"]["turn" if tid == 1 else "straight"]["episode_steps"])
+                        dt = float(c_ev["dt"])
+                        knot_idx = c_ev["knots"]["indices"]
+                        t_all = torch.arange(ep_steps + 1, dtype=torch.float32) * dt
+                        tid_t = torch.full((ep_steps + 1,), tid, dtype=torch.long)
+                        pr, vr, ar = slung_reference(t_all, tid_t, c_ev)
+                        previews = []
+                        for st in range(ep_steps + 1):
+                            tk = torch.tensor([st + int(k) for k in knot_idx], dtype=torch.float32) * dt
+                            pk, vk, ak = slung_reference(tk, torch.full((len(knot_idx),), tid, dtype=torch.long), c_ev)
+                            previews.append(torch.cat((pk, vk, ak), dim=-1).tolist())
+                        resp = {
+                            "episode_steps": ep_steps,
+                            "p_ref": pr.tolist(),
+                            "v_ref": vr.tolist(),
+                            "a_ref": ar.tolist(),
+                            "ref_previews": previews,
+                        }
                     elif cmd == "shutdown":
                         f_out.write(json.dumps({"ok": True}) + "\n")
                         f_out.flush()

@@ -1,234 +1,834 @@
 {
-  "simulator": "Gazebo Sim 8.15.0 (Harmonic, DART 400 Hz)",
+  "simulator": "Gazebo Sim 8.15.0 (Harmonic, DART 400 Hz, 1:1 Genesis physics)",
   "control_rate_hz": 50,
-  "scenarios": [
+  "summary": {
+    "lqr_flat": {
+      "overall_succ_pct": 80.0,
+      "overall_crash_pct": 0.0,
+      "mean_rmse_m": 0.4608,
+      "mean_max_swing_deg": 39.68,
+      "per_task_succ_pct": {
+        "straight_ood": 100.0,
+        "turn_ood": 100.0,
+        "whip_4m_1.6s": 25.0,
+        "whip_uturn_180deg": 75.0,
+        "whip_climb_3d": 100.0
+      }
+    },
+    "cem": {
+      "overall_succ_pct": 100.0,
+      "overall_crash_pct": 0.0,
+      "mean_rmse_m": 0.4112,
+      "mean_max_swing_deg": 36.7,
+      "per_task_succ_pct": {
+        "straight_ood": 100.0,
+        "turn_ood": 100.0,
+        "whip_4m_1.6s": 100.0,
+        "whip_uturn_180deg": 100.0,
+        "whip_climb_3d": 100.0
+      }
+    }
+  },
+  "episodes": [
     {
-      "task": "straight",
+      "task": "straight_ood",
       "planner": "lqr_flat",
-      "payload_mass_kg": 0.52,
-      "wind_xy_mps": [
-        1.5,
-        0.5
-      ],
-      "success": false,
-      "crashed": false,
-      "settle_time_s": null,
-      "rmse_m": 0.2181,
-      "final_err_m": 0.1436,
-      "max_swing_deg": 28.51,
-      "final_swing_deg": 0.09,
-      "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 0.71,
-      "ctrl_latency_p95_ms": 0.84
-    },
-    {
-      "task": "straight",
-      "planner": "cem",
-      "payload_mass_kg": 0.52,
-      "wind_xy_mps": [
-        1.5,
-        0.5
-      ],
-      "success": true,
-      "crashed": false,
-      "settle_time_s": 4.26,
-      "rmse_m": 0.1882,
-      "final_err_m": 0.0925,
-      "max_swing_deg": 25.26,
-      "final_swing_deg": 0.51,
-      "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 5.35,
-      "ctrl_latency_p95_ms": 5.81
-    },
-    {
-      "task": "straight",
-      "planner": "lqr_flat",
-      "payload_mass_kg": 0.6,
-      "wind_xy_mps": [
-        1.8,
-        -0.8
-      ],
-      "success": false,
-      "crashed": false,
-      "settle_time_s": null,
-      "rmse_m": 0.2707,
-      "final_err_m": 0.1752,
-      "max_swing_deg": 27.96,
-      "final_swing_deg": 0.21,
-      "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 0.71,
-      "ctrl_latency_p95_ms": 0.85
-    },
-    {
-      "task": "straight",
-      "planner": "cem",
-      "payload_mass_kg": 0.6,
-      "wind_xy_mps": [
-        1.8,
-        -0.8
-      ],
-      "success": true,
-      "crashed": false,
-      "settle_time_s": 4.72,
-      "rmse_m": 0.2225,
-      "final_err_m": 0.0992,
-      "max_swing_deg": 24.88,
-      "final_swing_deg": 0.14,
-      "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 5.34,
-      "ctrl_latency_p95_ms": 5.75
-    },
-    {
-      "task": "turn_90",
-      "planner": "lqr_flat",
-      "payload_mass_kg": 0.52,
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
       "wind_xy_mps": [
         1.2,
-        1.0
-      ],
-      "success": false,
-      "crashed": false,
-      "settle_time_s": null,
-      "rmse_m": 0.2637,
-      "final_err_m": 0.1724,
-      "max_swing_deg": 38.11,
-      "final_swing_deg": 0.31,
-      "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 0.71,
-      "ctrl_latency_p95_ms": 0.8
-    },
-    {
-      "task": "turn_90",
-      "planner": "cem",
-      "payload_mass_kg": 0.52,
-      "wind_xy_mps": [
-        1.2,
-        1.0
-      ],
-      "success": true,
-      "crashed": false,
-      "settle_time_s": 5.94,
-      "rmse_m": 0.2523,
-      "final_err_m": 0.1088,
-      "max_swing_deg": 32.37,
-      "final_swing_deg": 0.74,
-      "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 5.34,
-      "ctrl_latency_p95_ms": 5.88
-    },
-    {
-      "task": "turn_90",
-      "planner": "lqr_flat",
-      "payload_mass_kg": 0.12,
-      "wind_xy_mps": [
-        -1.5,
-        0.8
-      ],
-      "success": false,
-      "crashed": false,
-      "settle_time_s": null,
-      "rmse_m": 0.3749,
-      "final_err_m": 0.1522,
-      "max_swing_deg": 51.78,
-      "final_swing_deg": 2.37,
-      "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 0.72,
-      "ctrl_latency_p95_ms": 0.85
-    },
-    {
-      "task": "turn_90",
-      "planner": "cem",
-      "payload_mass_kg": 0.12,
-      "wind_xy_mps": [
-        -1.5,
-        0.8
-      ],
-      "success": false,
-      "crashed": false,
-      "settle_time_s": null,
-      "rmse_m": 0.3379,
-      "final_err_m": 0.0826,
-      "max_swing_deg": 44.87,
-      "final_swing_deg": 1.96,
-      "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 5.36,
-      "ctrl_latency_p95_ms": 5.75
-    },
-    {
-      "task": "uturn_180",
-      "planner": "lqr_flat",
-      "payload_mass_kg": 0.52,
-      "wind_xy_mps": [
-        1.5,
-        0.0
-      ],
-      "success": true,
-      "crashed": false,
-      "settle_time_s": 6.44,
-      "rmse_m": 0.3151,
-      "final_err_m": 0.1003,
-      "max_swing_deg": 42.61,
-      "final_swing_deg": 0.35,
-      "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 0.72,
-      "ctrl_latency_p95_ms": 0.86
-    },
-    {
-      "task": "uturn_180",
-      "planner": "cem",
-      "payload_mass_kg": 0.52,
-      "wind_xy_mps": [
-        1.5,
-        0.0
-      ],
-      "success": true,
-      "crashed": false,
-      "settle_time_s": 5.92,
-      "rmse_m": 0.2722,
-      "final_err_m": 0.0891,
-      "max_swing_deg": 37.3,
-      "final_swing_deg": 0.53,
-      "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 5.39,
-      "ctrl_latency_p95_ms": 5.77
-    },
-    {
-      "task": "uturn_180",
-      "planner": "lqr_flat",
-      "payload_mass_kg": 0.6,
-      "wind_xy_mps": [
-        1.2,
-        0.6
+        0.4
       ],
       "success": true,
       "crashed": false,
       "settle_time_s": 6.36,
-      "rmse_m": 0.3235,
-      "final_err_m": 0.0938,
-      "max_swing_deg": 40.13,
-      "final_swing_deg": 0.16,
+      "rmse_m": 0.1975,
+      "final_err_m": 0.1184,
+      "max_swing_deg": 30.49,
       "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 0.71,
-      "ctrl_latency_p95_ms": 0.79
+      "ctrl_latency_p50_ms": 0.75,
+      "ctrl_latency_p95_ms": 0.9
     },
     {
-      "task": "uturn_180",
+      "task": "straight_ood",
       "planner": "cem",
-      "payload_mass_kg": 0.6,
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
       "wind_xy_mps": [
         1.2,
-        0.6
+        0.4
       ],
       "success": true,
       "crashed": false,
-      "settle_time_s": 5.9,
-      "rmse_m": 0.2866,
-      "final_err_m": 0.0904,
-      "max_swing_deg": 35.57,
-      "final_swing_deg": 0.49,
+      "settle_time_s": 5.22,
+      "rmse_m": 0.1347,
+      "final_err_m": 0.0761,
+      "max_swing_deg": 27.05,
       "slack_frac_pct": 0.0,
-      "ctrl_latency_p50_ms": 5.41,
+      "ctrl_latency_p50_ms": 5.51,
+      "ctrl_latency_p95_ms": 6.06
+    },
+    {
+      "task": "straight_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.98,
+      "rmse_m": 0.281,
+      "final_err_m": 0.0656,
+      "max_swing_deg": 29.77,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.75,
+      "ctrl_latency_p95_ms": 0.92
+    },
+    {
+      "task": "straight_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.14,
+      "rmse_m": 0.2316,
+      "final_err_m": 0.0898,
+      "max_swing_deg": 27.21,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.5,
+      "ctrl_latency_p95_ms": 6.0
+    },
+    {
+      "task": "straight_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 6.96,
+      "rmse_m": 0.2811,
+      "final_err_m": 0.1063,
+      "max_swing_deg": 25.15,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.77,
+      "ctrl_latency_p95_ms": 0.93
+    },
+    {
+      "task": "straight_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 4.98,
+      "rmse_m": 0.2263,
+      "final_err_m": 0.0346,
+      "max_swing_deg": 23.57,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.47,
+      "ctrl_latency_p95_ms": 5.86
+    },
+    {
+      "task": "straight_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 6.46,
+      "rmse_m": 0.2614,
+      "final_err_m": 0.0868,
+      "max_swing_deg": 24.16,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.75,
+      "ctrl_latency_p95_ms": 0.91
+    },
+    {
+      "task": "straight_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.02,
+      "rmse_m": 0.229,
+      "final_err_m": 0.0404,
+      "max_swing_deg": 21.84,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.47,
+      "ctrl_latency_p95_ms": 5.84
+    },
+    {
+      "task": "turn_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 6.48,
+      "rmse_m": 0.1763,
+      "final_err_m": 0.1071,
+      "max_swing_deg": 20.28,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.77,
+      "ctrl_latency_p95_ms": 0.92
+    },
+    {
+      "task": "turn_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.62,
+      "rmse_m": 0.1078,
+      "final_err_m": 0.0718,
+      "max_swing_deg": 17.15,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.53,
       "ctrl_latency_p95_ms": 5.89
+    },
+    {
+      "task": "turn_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 6.44,
+      "rmse_m": 0.2305,
+      "final_err_m": 0.0958,
+      "max_swing_deg": 20.03,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.76,
+      "ctrl_latency_p95_ms": 0.94
+    },
+    {
+      "task": "turn_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.64,
+      "rmse_m": 0.175,
+      "final_err_m": 0.0687,
+      "max_swing_deg": 17.97,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.51,
+      "ctrl_latency_p95_ms": 5.98
+    },
+    {
+      "task": "turn_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 7.46,
+      "rmse_m": 0.2682,
+      "final_err_m": 0.1035,
+      "max_swing_deg": 16.94,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.74,
+      "ctrl_latency_p95_ms": 0.88
+    },
+    {
+      "task": "turn_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.54,
+      "rmse_m": 0.2037,
+      "final_err_m": 0.0341,
+      "max_swing_deg": 15.68,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.54,
+      "ctrl_latency_p95_ms": 5.93
+    },
+    {
+      "task": "turn_ood",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 6.96,
+      "rmse_m": 0.2319,
+      "final_err_m": 0.0917,
+      "max_swing_deg": 16.12,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.77,
+      "ctrl_latency_p95_ms": 0.82
+    },
+    {
+      "task": "turn_ood",
+      "planner": "cem",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.48,
+      "rmse_m": 0.1908,
+      "final_err_m": 0.0431,
+      "max_swing_deg": 14.63,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.54,
+      "ctrl_latency_p95_ms": 6.04
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": false,
+      "crashed": false,
+      "settle_time_s": null,
+      "rmse_m": 0.7789,
+      "final_err_m": 0.1247,
+      "max_swing_deg": 74.47,
+      "slack_frac_pct": 6.58,
+      "ctrl_latency_p50_ms": 0.77,
+      "ctrl_latency_p95_ms": 0.92
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "cem",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.34,
+      "rmse_m": 0.7528,
+      "final_err_m": 0.0792,
+      "max_swing_deg": 66.9,
+      "slack_frac_pct": 3.92,
+      "ctrl_latency_p50_ms": 5.51,
+      "ctrl_latency_p95_ms": 6.07
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.64,
+      "rmse_m": 0.8785,
+      "final_err_m": 0.0722,
+      "max_swing_deg": 52.93,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.76,
+      "ctrl_latency_p95_ms": 0.91
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "cem",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.46,
+      "rmse_m": 0.844,
+      "final_err_m": 0.0685,
+      "max_swing_deg": 52.3,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.52,
+      "ctrl_latency_p95_ms": 6.0
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": false,
+      "crashed": false,
+      "settle_time_s": null,
+      "rmse_m": 0.8464,
+      "final_err_m": 0.2225,
+      "max_swing_deg": 39.98,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.75,
+      "ctrl_latency_p95_ms": 0.92
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "cem",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 4.88,
+      "rmse_m": 0.8008,
+      "final_err_m": 0.0886,
+      "max_swing_deg": 39.18,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.45,
+      "ctrl_latency_p95_ms": 5.96
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": false,
+      "crashed": false,
+      "settle_time_s": null,
+      "rmse_m": 0.8139,
+      "final_err_m": 0.1848,
+      "max_swing_deg": 39.54,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.75,
+      "ctrl_latency_p95_ms": 0.93
+    },
+    {
+      "task": "whip_4m_1.6s",
+      "planner": "cem",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 4.76,
+      "rmse_m": 0.7677,
+      "final_err_m": 0.106,
+      "max_swing_deg": 39.56,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.51,
+      "ctrl_latency_p95_ms": 6.03
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 6.14,
+      "rmse_m": 0.5521,
+      "final_err_m": 0.0631,
+      "max_swing_deg": 60.29,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.75,
+      "ctrl_latency_p95_ms": 0.94
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "cem",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 6.12,
+      "rmse_m": 0.4824,
+      "final_err_m": 0.0808,
+      "max_swing_deg": 54.55,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.51,
+      "ctrl_latency_p95_ms": 5.96
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": false,
+      "crashed": false,
+      "settle_time_s": null,
+      "rmse_m": 0.3086,
+      "final_err_m": 0.1496,
+      "max_swing_deg": 51.9,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.76,
+      "ctrl_latency_p95_ms": 0.91
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "cem",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.14,
+      "rmse_m": 0.2781,
+      "final_err_m": 0.1153,
+      "max_swing_deg": 45.63,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.53,
+      "ctrl_latency_p95_ms": 6.01
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.62,
+      "rmse_m": 0.5194,
+      "final_err_m": 0.0448,
+      "max_swing_deg": 41.22,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.76,
+      "ctrl_latency_p95_ms": 0.9
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "cem",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.54,
+      "rmse_m": 0.4329,
+      "final_err_m": 0.0531,
+      "max_swing_deg": 40.5,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.55,
+      "ctrl_latency_p95_ms": 5.99
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.38,
+      "rmse_m": 0.4528,
+      "final_err_m": 0.048,
+      "max_swing_deg": 41.94,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.75,
+      "ctrl_latency_p95_ms": 0.87
+    },
+    {
+      "task": "whip_uturn_180deg",
+      "planner": "cem",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.32,
+      "rmse_m": 0.4016,
+      "final_err_m": 0.0352,
+      "max_swing_deg": 39.73,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.49,
+      "ctrl_latency_p95_ms": 6.06
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.08,
+      "rmse_m": 0.4267,
+      "final_err_m": 0.0744,
+      "max_swing_deg": 63.16,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.76,
+      "ctrl_latency_p95_ms": 0.91
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "cem",
+      "payload_mass_kg": 0.08,
+      "thrust_eff": 0.96,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.4
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.3,
+      "rmse_m": 0.3806,
+      "final_err_m": 0.0955,
+      "max_swing_deg": 57.7,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.55,
+      "ctrl_latency_p95_ms": 5.9
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.4,
+      "rmse_m": 0.4899,
+      "final_err_m": 0.0536,
+      "max_swing_deg": 52.65,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.76,
+      "ctrl_latency_p95_ms": 0.98
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "cem",
+      "payload_mass_kg": 0.12,
+      "thrust_eff": 1.02,
+      "tau_m_s": 0.028,
+      "wind_xy_mps": [
+        -1.4,
+        0.7
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.5,
+      "rmse_m": 0.4777,
+      "final_err_m": 0.0472,
+      "max_swing_deg": 50.01,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.51,
+      "ctrl_latency_p95_ms": 6.17
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 6.36,
+      "rmse_m": 0.6434,
+      "final_err_m": 0.05,
+      "max_swing_deg": 46.64,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.75,
+      "ctrl_latency_p95_ms": 0.79
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "cem",
+      "payload_mass_kg": 0.6,
+      "thrust_eff": 0.94,
+      "tau_m_s": 0.032,
+      "wind_xy_mps": [
+        1.5,
+        -0.6
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.58,
+      "rmse_m": 0.5784,
+      "final_err_m": 0.0862,
+      "max_swing_deg": 42.12,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.51,
+      "ctrl_latency_p95_ms": 5.95
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "lqr_flat",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 6.26,
+      "rmse_m": 0.5776,
+      "final_err_m": 0.0436,
+      "max_swing_deg": 45.9,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 0.77,
+      "ctrl_latency_p95_ms": 0.94
+    },
+    {
+      "task": "whip_climb_3d",
+      "planner": "cem",
+      "payload_mass_kg": 0.65,
+      "thrust_eff": 0.98,
+      "tau_m_s": 0.03,
+      "wind_xy_mps": [
+        1.2,
+        0.8
+      ],
+      "success": true,
+      "crashed": false,
+      "settle_time_s": 5.32,
+      "rmse_m": 0.5274,
+      "final_err_m": 0.0769,
+      "max_swing_deg": 40.64,
+      "slack_frac_pct": 0.0,
+      "ctrl_latency_p50_ms": 5.49,
+      "ctrl_latency_p95_ms": 5.65
     }
   ]
 }

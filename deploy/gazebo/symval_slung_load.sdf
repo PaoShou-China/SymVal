@@ -40,13 +40,13 @@
 
     <!-- 1.0 kg Research X-Quadrotor with h = 0.05 m under-belly hook -->
     <model name="quadrotor">
-      <pose>0 0 2.5 0 0 0</pose>
+      <pose>0 0 __QUAD_Z__ 0 0 0</pose>
       <link name="base_link">
         <inertial>
           <mass>1.0</mass>
           <inertia>
-            <ixx>0.008</ixx><ixy>0</ixy><ixz>0</ixz>
-            <iyy>0.008</iyy><iyz>0</iyz><izz>0.015</izz>
+            <ixx>0.02</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.02</iyy><iyz>0</iyz><izz>0.035</izz>
           </inertia>
         </inertial>
         <collision name="body_col">
@@ -76,7 +76,7 @@
 
     <!-- Unknown-mass suspended payload (default 0.52 kg, overridden per scenario) -->
     <model name="payload">
-      <pose>0 0 1.45 0 0 0</pose>
+      <pose>0 0 1.0 0 0 0</pose>
       <link name="payload_link">
         <inertial>
           <mass>__PAYLOAD_MASS__</mass>
