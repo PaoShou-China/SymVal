@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "protocol_version": "airframe-preset-v1",
+  "airframe_name": "PX4 Holybro X500 v2 / F450 Lab Quad (2.0 kg)",
+  "dt": 0.02,
+  "substeps": 8,
+  "gravity": 9.81,
+  "quad_mass": 2.0,
+  "nominal_payload_mass": 0.70,
+  "cable_length": 1.20,
+  "cable_stiffness": 2200.0,
+  "cable_damping": 45.0,
+  "airframe": {
+    "wheelbase_m": 0.50,
+    "arm_xy_m": 0.1768,
+    "inertia_diag": [0.032, 0.032, 0.058],
+    "hook_offset_m": 0.07,
+    "max_motor_thrust_N": 11.5,
+    "km_over_kf": 0.022,
+    "motor_tau_range_s": [0.032, 0.048],
+    "action_delay_steps": 1,
+    "thrust_eff_range": [0.90, 1.05],
+    "att_kR": [2.80, 2.80, 0.80],
+    "att_kW": [0.52, 0.52, 0.22],
+    "drag_lin_q": [0.38, 0.38, 0.22],
+    "drag_quad_q": 0.065,
+    "drag_quad_p": 0.0042
+  },
+  "mass_splits": {
+    "train_ranges": [[0.30, 0.48], [0.56, 0.88], [0.96, 1.20]],
+    "holdout_points": [0.52, 0.92],
+    "ood_light": [0.15, 0.22],
+    "ood_heavy": [1.30, 1.45]
+  },
+  "action": {
+    "dim": 3,
+    "low": [-4.5, -4.5, -3.5],
+    "high": [4.5, 4.5, 5.5],
+    "max_delta_per_step": 1.0,
+    "motor_max_delta_per_step": 0.22
+  },
+  "knots": {
+    "horizon": 64,
+    "indices": [0, 4, 10, 20, 38, 63]
+  },
+  "history_len": 32,
+  "tasks": {
+    "straight": {
+      "start_payload": [0.0, 0.0, 1.2],
+      "goal_payload": [4.0, 0.0, 1.2],
+      "move_duration_s": 3.2,
+      "episode_steps": 380
+    },
+    "turn": {
+      "start_payload": [0.0, 0.0, 1.2],
+      "corner_payload": [2.8, 0.0, 1.2],
+      "goal_payload": [2.8, 2.8, 1.2],
+      "move_duration_s": 4.2,
+      "episode_steps": 440
+    }
+  },
+  "cost": {
+    "gamma": 0.99,
+    "scales": { "pos": 0.5, "vel": 0.8, "swing": 0.25, "swing_vel": 0.8 },
+    "q_stage": [2.0, 0.5, 1.2, 0.3],
+    "p_terminal": [4.0, 1.5, 2.5, 0.8],
+    "lambda_terminal": 1.0,
+    "w_action": 0.015,
+    "w_action_rate": 0.08,
+    "fail_step_floor": [12.0, 6.0, 10.0, 5.0],
+    "fail_terminal_floor": [16.0, 8.0, 12.0, 6.0],
+    "w_fail": 80.0
+  },
+  "acceptance": {
+    "arrival_pos_m": 0.20,
+    "settle_pos_m": 0.15,
+    "settle_vel_mps": 0.15,
+    "settle_swing_rad": 0.08726646,
+    "settle_swing_vel_rps": 0.25,
+    "hold_steps": 50,
+    "max_tilt_rad": 1.134464,
+    "max_omega_rps": 12.0,
+    "z_drone_min_m": 0.6,
+    "z_drone_max_m": 5.5,
+    "z_payload_min_m": 0.18,
+    "corridor_xy_margin_m": 2.5,
+    "slack_tension_ratio": 0.05,
+    "slack_min_consec_steps": 2,
+    "severe_slack_single_steps": 12,
+    "severe_slack_total_steps": 25,
+    "severe_slack_max_events": 4
+  },
+  "mppi": {
+    "num_samples": 64,
+    "temperature": 0.25,
+    "corr_tau_s": 0.28,
+    "noise_std": [1.0, 1.0, 0.85],
+    "noise_clip": 2.2,
+    "select_mode": "best_of_mean_and_elite"
+  }
+}

@@ -18,7 +18,7 @@ At each **50 Hz** control step (`20 ms` budget), SymVal:
 
 ```text
 SymVal/
-├── configs/                        # Frozen physics & benchmark protocol (slung_load.json)
+├── configs/                        # Frozen protocol (slung_load.json) & airframe presets (configs/airframes/)
 ├── deploy/                         # Deployment runtime, Gazebo Harmonic (Sim 8) & ROS 2 + PX4 Offboard
 │   ├── symval_runtime.py           # Standalone 50 Hz controller & localhost TCP inference server
 │   ├── ros2_px4_node.py            # ROS 2 Humble + PX4 Offboard 50 Hz node with watchdog
@@ -27,7 +27,8 @@ SymVal/
 ├── envs/                           # Genesis GPU realistic slung-load env & MuJoCo RK4 tendon env
 ├── mbrl/                           # Cross-Attn Sequence Critic, LQR-Flatness chassis, MPPI/CEM, D4 & Froude
 ├── scripts/
-│   └── run_full_5seed_sota.py      # Full 5-seed x 300-epoch SOTA & ablation benchmark suite
+│   ├── run_full_5seed_sota.py      # Full 5-seed x 300-epoch SOTA & ablation benchmark suite
+│   └── validate_airframe_config.py # Automated TWR, stretch & CARE LQR Hurwitz validator for custom airframes
 ├── runs/v2_full/
 │   ├── *.json                      # All logged experimental JSON results (10-task, SOTA, ablations, Froude, timing)
 │   ├── mujoco_sim2sim/*.json       # Zero-shot Genesis-to-MuJoCo inextensible tendon transfer logs
@@ -114,7 +115,22 @@ PYTHONPATH=. python deploy/symval_runtime.py --serve --port 5555 --planner cem
 source /opt/ros/humble/setup.bash && python3 deploy/ros2_px4_node.py
 ```
 
-### 5. Inspect All Logged Results
+### 5. Training & Deploying on Custom Airframes (4 Built-In Presets)
+We provide 4 validated airframe presets under [`configs/airframes/`](configs/airframes/README.md) (see the full parameter measurement & tuning table in [`configs/airframes/README.md`](configs/airframes/README.md)):
+
+| Preset | Platform | $m_q$ | Wheelbase | Max Thrust | Payload (Train / OOD) | TWR (Nom/Max) | $L_0$ / $h$ |
+|---|---|---:|---:|---:|---|---:|---|
+| `micro_5inch_fpv.json` | 5" FPV / QAV250 | `0.65 kg` | `250 mm` | `18 N` | `0.08–0.35` / `0.04–0.42 kg` | `2.16 / 1.71` | `0.8 m` / `3.5 cm` |
+| `research_x500_1kg.json` | 1 kg Research Quad | `1.00 kg` | `400 mm` | `20 N` | `0.15–0.55` / `0.08–0.65 kg` | `1.51 / 1.24` | `1.0 m` / `5.0 cm` |
+| `px4_x500_v2_2kg.json` | PX4 X500 v2 / F450 | `2.00 kg` | `500 mm` | `46 N` | `0.30–1.20` / `0.15–1.45 kg` | `1.74 / 1.36` | `1.2 m` / `7.0 cm` |
+| `heavy_delivery_4kg.json` | 680 mm Delivery | `4.20 kg` | `680 mm` | `104 N` | `0.80–2.80` / `0.40–3.30 kg` | `1.77 / 1.41` | `1.8 m` / `10.0 cm` |
+
+Validate any custom airframe JSON (checks schema, hover throttle, OOD TWR, cable stretch, and CARE LQR Hurwitz poles):
+```bash
+PYTHONPATH=. python scripts/validate_airframe_config.py configs/airframes/*.json
+```
+
+### 6. Inspect All Logged Results
 All numbers reported in the paper are directly stored in JSON format under `runs/v2_full/`:
 - `runs/v2_full/paper_final_results.json` — Clean & 10-task realistic 5-seed benchmarks, Froude scaling, linear probes, runtime.
 - `runs/v2_full/full_5seed_sota_benchmark.json` — Unified 5-seed $\mathcal{L}_1$-LQR, $\mathcal{L}_1$-MPPI, Hist-TF Actor, MPPI/Hybrid/CEM, Table IV, $L_H$, $D_4$, and slack/snap statistics.

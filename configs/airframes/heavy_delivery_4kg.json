@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "protocol_version": "airframe-preset-v1",
+  "airframe_name": "Industrial 680mm Delivery Quad (4.2 kg)",
+  "dt": 0.02,
+  "substeps": 8,
+  "gravity": 9.81,
+  "quad_mass": 4.2,
+  "nominal_payload_mass": 1.80,
+  "cable_length": 1.80,
+  "cable_stiffness": 4500.0,
+  "cable_damping": 90.0,
+  "airframe": {
+    "wheelbase_m": 0.68,
+    "arm_xy_m": 0.2404,
+    "inertia_diag": [0.115, 0.115, 0.210],
+    "hook_offset_m": 0.10,
+    "max_motor_thrust_N": 26.0,
+    "km_over_kf": 0.025,
+    "motor_tau_range_s": [0.045, 0.065],
+    "action_delay_steps": 1,
+    "thrust_eff_range": [0.90, 1.05],
+    "att_kR": [8.50, 8.50, 2.40],
+    "att_kW": [1.80, 1.80, 0.70],
+    "drag_lin_q": [0.65, 0.65, 0.40],
+    "drag_quad_q": 0.120,
+    "drag_quad_p": 0.0085
+  },
+  "mass_splits": {
+    "train_ranges": [[0.80, 1.25], [1.45, 2.20], [2.40, 2.80]],
+    "holdout_points": [1.35, 2.30],
+    "ood_light": [0.40, 0.60],
+    "ood_heavy": [3.00, 3.30]
+  },
+  "action": {
+    "dim": 3,
+    "low": [-3.8, -3.8, -3.0],
+    "high": [3.8, 3.8, 4.5],
+    "max_delta_per_step": 0.80,
+    "motor_max_delta_per_step": 0.18
+  },
+  "knots": {
+    "horizon": 64,
+    "indices": [0, 4, 10, 20, 38, 63]
+  },
+  "history_len": 32,
+  "tasks": {
+    "straight": {
+      "start_payload": [0.0, 0.0, 1.8],
+      "goal_payload": [6.0, 0.0, 1.8],
+      "move_duration_s": 4.2,
+      "episode_steps": 460
+    },
+    "turn": {
+      "start_payload": [0.0, 0.0, 1.8],
+      "corner_payload": [4.0, 0.0, 1.8],
+      "goal_payload": [4.0, 4.0, 1.8],
+      "move_duration_s": 5.4,
+      "episode_steps": 520
+    }
+  },
+  "cost": {
+    "gamma": 0.99,
+    "scales": { "pos": 0.5, "vel": 0.8, "swing": 0.25, "swing_vel": 0.8 },
+    "q_stage": [2.0, 0.5, 1.2, 0.3],
+    "p_terminal": [4.0, 1.5, 2.5, 0.8],
+    "lambda_terminal": 1.0,
+    "w_action": 0.015,
+    "w_action_rate": 0.08,
+    "fail_step_floor": [12.0, 6.0, 10.0, 5.0],
+    "fail_terminal_floor": [16.0, 8.0, 12.0, 6.0],
+    "w_fail": 80.0
+  },
+  "acceptance": {
+    "arrival_pos_m": 0.25,
+    "settle_pos_m": 0.18,
+    "settle_vel_mps": 0.18,
+    "settle_swing_rad": 0.08726646,
+    "settle_swing_vel_rps": 0.25,
+    "hold_steps": 50,
+    "max_tilt_rad": 0.959931,
+    "max_omega_rps": 10.0,
+    "z_drone_min_m": 0.8,
+    "z_drone_max_m": 7.0,
+    "z_payload_min_m": 0.25,
+    "corridor_xy_margin_m": 3.0,
+    "slack_tension_ratio": 0.05,
+    "slack_min_consec_steps": 2,
+    "severe_slack_single_steps": 12,
+    "severe_slack_total_steps": 25,
+    "severe_slack_max_events": 4
+  },
+  "mppi": {
+    "num_samples": 64,
+    "temperature": 0.25,
+    "corr_tau_s": 0.35,
+    "noise_std": [0.85, 0.85, 0.70],
+    "noise_clip": 1.8,
+    "select_mode": "best_of_mean_and_elite"
+  }
+}
