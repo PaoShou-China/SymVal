@@ -1,0 +1,22 @@
+{
+  "straight_ood": {
+    "mean": 73.8,
+    "std": 1.5
+  },
+  "turn_ood": {
+    "mean": 84.6,
+    "std": 1.9
+  },
+  "whip_4m_1.6s": {
+    "mean": 40.9,
+    "std": 1.7
+  },
+  "whip_uturn_180deg": {
+    "mean": 20.0,
+    "std": 1.2
+  },
+  "whip_climb_3d": {
+    "mean": 79.8,
+    "std": 2.7
+  }
+}

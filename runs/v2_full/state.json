@@ -1,0 +1,24 @@
+{
+  "status": "completed_v2_3_pruned_clean",
+  "unit_tests": "77/77 OK (Genesis vs MuJoCo 1-to-1 2.33mm match, unilateral slack, -7.500 rad/s^2 hook torque, CARE finite-diff & Hurwitz stability)",
+  "protocol_hashes": {
+    "configs/slung_load.json": "631afe7e18d11e700bed59f7e9c151cda72a5ca499f16c943675cbf74565b1d9",
+    "docs/ACCEPTANCE.md": "41c00ae8fbcc5b2e664185da7969ead9e5dd053c95d63efeb5d02a90819cf8e9"
+  },
+  "core_components": [
+    "NominalLQRFlatnessController (5-state Hamiltonian CARE LQR + Differential Flatness + 3D integral)",
+    "ObsV2Tracker (34D SE(2)/SO(2) yaw-aligned history + exact D4 8-fold symmetry)",
+    "CrossAttnSequenceValueNet (KV-cached cross-attention + decomposed supervision + pairwise diff loss)",
+    "Rel-KL-TILT (dimensionless relative regret + solvability gate + EMA + KL<=0.15, alpha=0.50)",
+    "MinimalResidualMPPI (stateless 3-in-1: ESS=8 adaptive temp + within-step 32+32 coarse-to-fine + Top-3 safety guard)"
+  ],
+  "clean_origins": 6277,
+  "realistic_origins": 6576,
+  "artifacts": {
+    "clean": "runs/v2_full/clean/clean_suite_results.json",
+    "realistic": "runs/v2_full/realistic/realistic_suite_results.json",
+    "rel_tilt_ab": "runs/v2_full/realistic/ab_rel_tilt_results.json",
+    "mppi_and_cable": "runs/v2_full/realistic/final_mppi_and_cable_results.json",
+    "mujoco": "runs/v2_full/mujoco_sim2sim/mujoco_sim2sim_results.json"
+  }
+}

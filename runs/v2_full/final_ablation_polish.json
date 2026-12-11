@@ -1,0 +1,110 @@
+{
+  "lh_3seed": {
+    "straight_ood": {
+      "1": {
+        "succ_mean": 54.9,
+        "succ_std": 3.96,
+        "fail_mean": 0.0,
+        "cost_mean": 360.0
+      },
+      "4": {
+        "succ_mean": 73.96,
+        "succ_std": 13.78,
+        "fail_mean": 0.0,
+        "cost_mean": 352.9
+      },
+      "16": {
+        "succ_mean": 97.09,
+        "succ_std": 1.03,
+        "fail_mean": 0.0,
+        "cost_mean": 346.0
+      },
+      "32": {
+        "succ_mean": 97.5,
+        "succ_std": 1.02,
+        "fail_mean": 0.0,
+        "cost_mean": 342.9
+      }
+    },
+    "whip_uturn_180deg": {
+      "1": {
+        "succ_mean": 42.6,
+        "succ_std": 2.8,
+        "fail_mean": 2.92,
+        "cost_mean": 1689.7
+      },
+      "4": {
+        "succ_mean": 46.04,
+        "succ_std": 5.27,
+        "fail_mean": 2.82,
+        "cost_mean": 1651.7
+      },
+      "16": {
+        "succ_mean": 76.98,
+        "succ_std": 6.24,
+        "fail_mean": 2.19,
+        "cost_mean": 1567.9
+      },
+      "32": {
+        "succ_mean": 83.65,
+        "succ_std": 2.08,
+        "fail_mean": 1.88,
+        "cost_mean": 1540.9
+      }
+    },
+    "whip_4m_1.6s": {
+      "1": {
+        "succ_mean": 34.9,
+        "succ_std": 7.22,
+        "fail_mean": 13.75,
+        "cost_mean": 4168.8
+      },
+      "4": {
+        "succ_mean": 47.19,
+        "succ_std": 12.73,
+        "fail_mean": 13.65,
+        "cost_mean": 4150.2
+      },
+      "16": {
+        "succ_mean": 74.38,
+        "succ_std": 5.08,
+        "fail_mean": 13.13,
+        "cost_mean": 4088.6
+      },
+      "32": {
+        "succ_mean": 75.52,
+        "succ_std": 6.74,
+        "fail_mean": 10.83,
+        "cost_mean": 3873.0
+      }
+    }
+  },
+  "slack_3seed": {
+    "whip_4m_1.6s": {
+      "lqr_slack_ep": [
+        16.0,
+        1.1
+      ],
+      "sv_slack_ep": [
+        6.4,
+        1.5
+      ],
+      "lqr_snap": [
+        0.16,
+        0.01
+      ],
+      "sv_snap": [
+        0.06,
+        0.01
+      ],
+      "lqr_slack_time": [
+        0.87,
+        0.07
+      ],
+      "sv_slack_time": [
+        0.25,
+        0.06
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0"?><robot name="quad1kg">
+<properties kf="1.25e-8" km="2.5e-10" arm="0.2"/>
+<link name="base_link"><inertial><mass value="1"/><inertia ixx=".02" iyy=".02" izz=".035" ixy="0" ixz="0" iyz="0"/></inertial><visual><geometry><box size=".2 .2 .06"/></geometry></visual></link>
+<link name="prop0_link"><inertial><origin xyz="0.1414 0.1414 0"/><mass value="0"/><inertia ixx="0" iyy="0" izz="0" ixy="0" ixz="0" iyz="0"/></inertial><visual><origin xyz="0.1414 0.1414 0"/><geometry><cylinder radius=".06" length=".005"/></geometry></visual></link><joint name="prop0_joint" type="fixed"><parent link="base_link"/><child link="prop0_link"/></joint>
+<link name="prop1_link"><inertial><origin xyz="-0.1414 0.1414 0"/><mass value="0"/><inertia ixx="0" iyy="0" izz="0" ixy="0" ixz="0" iyz="0"/></inertial><visual><origin xyz="-0.1414 0.1414 0"/><geometry><cylinder radius=".06" length=".005"/></geometry></visual></link><joint name="prop1_joint" type="fixed"><parent link="base_link"/><child link="prop1_link"/></joint>
+<link name="prop2_link"><inertial><origin xyz="-0.1414 -0.1414 0"/><mass value="0"/><inertia ixx="0" iyy="0" izz="0" ixy="0" ixz="0" iyz="0"/></inertial><visual><origin xyz="-0.1414 -0.1414 0"/><geometry><cylinder radius=".06" length=".005"/></geometry></visual></link><joint name="prop2_joint" type="fixed"><parent link="base_link"/><child link="prop2_link"/></joint>
+<link name="prop3_link"><inertial><origin xyz="0.1414 -0.1414 0"/><mass value="0"/><inertia ixx="0" iyy="0" izz="0" ixy="0" ixz="0" iyz="0"/></inertial><visual><origin xyz="0.1414 -0.1414 0"/><geometry><cylinder radius=".06" length=".005"/></geometry></visual></link><joint name="prop3_joint" type="fixed"><parent link="base_link"/><child link="prop3_link"/></joint>
+</robot>

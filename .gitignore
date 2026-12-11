@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+runs/**/dataset_*.pt
+runs/v2_full/clean/*.pt
+runs/v2_full/sota_5seed_ckpts/*.pt
+runs/v2_full/fig1_genesis_renders/

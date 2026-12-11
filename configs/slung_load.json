@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "protocol_version": "v1.0-frozen",
+  "dt": 0.02,
+  "substeps": 8,
+  "gravity": 9.81,
+  "quad_mass": 1.0,
+  "nominal_payload_mass": 0.35,
+  "cable_length": 1.0,
+  "cable_stiffness": 1200.0,
+  "cable_damping": 25.0,
+  "mass_splits": {
+    "train_ranges": [[0.15, 0.23], [0.27, 0.43], [0.47, 0.55]],
+    "holdout_points": [0.25, 0.45],
+    "ood_light": [0.08, 0.12],
+    "ood_heavy": [0.60, 0.65]
+  },
+  "action": {
+    "dim": 3,
+    "low": [-5.0, -5.0, -3.5],
+    "high": [5.0, 5.0, 6.0],
+    "max_delta_per_step": 1.2,
+    "motor_max_delta_per_step": 0.25
+  },
+  "knots": {
+    "horizon": 64,
+    "indices": [0, 4, 10, 20, 38, 63]
+  },
+  "history_len": 32,
+  "tasks": {
+    "straight": {
+      "start_payload": [0.0, 0.0, 1.0],
+      "goal_payload": [3.5, 0.0, 1.0],
+      "move_duration_s": 2.8,
+      "episode_steps": 350
+    },
+    "turn": {
+      "start_payload": [0.0, 0.0, 1.0],
+      "corner_payload": [2.5, 0.0, 1.0],
+      "goal_payload": [2.5, 2.5, 1.0],
+      "move_duration_s": 3.8,
+      "episode_steps": 400
+    }
+  },
+  "cost": {
+    "gamma": 0.99,
+    "scales": {
+      "pos": 0.5,
+      "vel": 0.8,
+      "swing": 0.25,
+      "swing_vel": 0.8
+    },
+    "q_stage": [2.0, 0.5, 1.2, 0.3],
+    "p_terminal": [4.0, 1.5, 2.5, 0.8],
+    "lambda_terminal": 1.0,
+    "w_action": 0.015,
+    "w_action_rate": 0.08,
+    "fail_step_floor": [12.0, 6.0, 10.0, 5.0],
+    "fail_terminal_floor": [16.0, 8.0, 12.0, 6.0],
+    "w_fail": 80.0
+  },
+  "acceptance": {
+    "arrival_pos_m": 0.20,
+    "settle_pos_m": 0.15,
+    "settle_vel_mps": 0.15,
+    "settle_swing_rad": 0.08726646,
+    "settle_swing_vel_rps": 0.25,
+    "hold_steps": 50,
+    "max_tilt_rad": 1.3089969,
+    "max_omega_rps": 15.0,
+    "z_drone_min_m": 0.5,
+    "z_drone_max_m": 4.5,
+    "z_payload_min_m": 0.15,
+    "corridor_xy_margin_m": 2.0,
+    "slack_tension_ratio": 0.05,
+    "slack_min_consec_steps": 2,
+    "severe_slack_single_steps": 12,
+    "severe_slack_total_steps": 25,
+    "severe_slack_max_events": 4
+  },
+  "mppi": {
+    "num_samples": 64,
+    "temperature": 0.25,
+    "corr_tau_s": 0.25,
+    "noise_std": [1.2, 1.2, 1.0],
+    "noise_clip": 2.5,
+    "select_mode": "best_of_mean_and_elite"
+  }
+}

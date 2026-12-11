@@ -1,0 +1,1776 @@
+{
+  "started_at": "2026-12-10 05:43:14",
+  "linear_probe_5seed": {
+    "1": {
+      "mass_r2": [
+        -0.0086,
+        0.014
+      ],
+      "mass_mae_kg": [
+        0.2433,
+        0.0016
+      ],
+      "eff_r2": [
+        -0.2047,
+        0.0159
+      ],
+      "eff_mae": [
+        0.0721,
+        0.0006
+      ],
+      "wind_r2": [
+        -0.185,
+        0.0138
+      ],
+      "wind_mae_ms": [
+        1.2761,
+        0.0095
+      ],
+      "tau_r2": [
+        -0.1086,
+        0.0262
+      ]
+    },
+    "2": {
+      "mass_r2": [
+        0.7019,
+        0.0137
+      ],
+      "mass_mae_kg": [
+        0.1057,
+        0.0037
+      ],
+      "eff_r2": [
+        -0.0258,
+        0.0394
+      ],
+      "eff_mae": [
+        0.0658,
+        0.0009
+      ],
+      "wind_r2": [
+        0.0158,
+        0.0214
+      ],
+      "wind_mae_ms": [
+        1.1281,
+        0.0099
+      ],
+      "tau_r2": [
+        -0.0976,
+        0.0273
+      ]
+    },
+    "4": {
+      "mass_r2": [
+        0.9283,
+        0.0086
+      ],
+      "mass_mae_kg": [
+        0.0484,
+        0.004
+      ],
+      "eff_r2": [
+        0.5242,
+        0.0396
+      ],
+      "eff_mae": [
+        0.0392,
+        0.002
+      ],
+      "wind_r2": [
+        0.6604,
+        0.0198
+      ],
+      "wind_mae_ms": [
+        0.6536,
+        0.0098
+      ],
+      "tau_r2": [
+        -0.2653,
+        0.0414
+      ]
+    },
+    "8": {
+      "mass_r2": [
+        0.944,
+        0.0073
+      ],
+      "mass_mae_kg": [
+        0.044,
+        0.0029
+      ],
+      "eff_r2": [
+        0.7143,
+        0.0237
+      ],
+      "eff_mae": [
+        0.0304,
+        0.001
+      ],
+      "wind_r2": [
+        0.8537,
+        0.0092
+      ],
+      "wind_mae_ms": [
+        0.4196,
+        0.0086
+      ],
+      "tau_r2": [
+        0.2264,
+        0.0375
+      ]
+    },
+    "16": {
+      "mass_r2": [
+        0.9755,
+        0.0033
+      ],
+      "mass_mae_kg": [
+        0.0315,
+        0.002
+      ],
+      "eff_r2": [
+        0.8672,
+        0.0227
+      ],
+      "eff_mae": [
+        0.0211,
+        0.0022
+      ],
+      "wind_r2": [
+        0.9285,
+        0.0076
+      ],
+      "wind_mae_ms": [
+        0.3005,
+        0.0164
+      ],
+      "tau_r2": [
+        0.5933,
+        0.0775
+      ]
+    },
+    "32": {
+      "mass_r2": [
+        0.9829,
+        0.0037
+      ],
+      "mass_mae_kg": [
+        0.025,
+        0.0032
+      ],
+      "eff_r2": [
+        0.8743,
+        0.0315
+      ],
+      "eff_mae": [
+        0.0205,
+        0.0035
+      ],
+      "wind_r2": [
+        0.9075,
+        0.0381
+      ],
+      "wind_mae_ms": [
+        0.3376,
+        0.0653
+      ],
+      "tau_r2": [
+        0.2448,
+        0.1217
+      ]
+    },
+    "48": {
+      "mass_r2": [
+        0.9853,
+        0.0015
+      ],
+      "mass_mae_kg": [
+        0.0248,
+        0.0014
+      ],
+      "eff_r2": [
+        0.8987,
+        0.0144
+      ],
+      "eff_mae": [
+        0.0185,
+        0.0014
+      ],
+      "wind_r2": [
+        0.922,
+        0.0036
+      ],
+      "wind_mae_ms": [
+        0.307,
+        0.0106
+      ],
+      "tau_r2": [
+        0.1802,
+        0.0594
+      ]
+    }
+  },
+  "froude_5seed": {
+    "0.50": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.2875,
+          "std": 0.0159
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 480.6664,
+          "std": 11.4269
+        },
+        "settle_time_s": {
+          "mean": 5.4153,
+          "std": 0.0483
+        },
+        "swing_peak_deg": {
+          "mean": 27.0562,
+          "std": 0.0304
+        }
+      },
+      "raw": {
+        "success_rate": {
+          "mean": 0.4562,
+          "std": 0.0536
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 360.0267,
+          "std": 16.9435
+        },
+        "settle_time_s": {
+          "mean": 5.2385,
+          "std": 0.1183
+        },
+        "swing_peak_deg": {
+          "mean": 24.8404,
+          "std": 0.8332
+        }
+      },
+      "froude": {
+        "success_rate": {
+          "mean": 0.4094,
+          "std": 0.0319
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 340.9817,
+          "std": 9.7254
+        },
+        "settle_time_s": {
+          "mean": 5.3248,
+          "std": 0.125
+        },
+        "swing_peak_deg": {
+          "mean": 25.6881,
+          "std": 0.697
+        }
+      }
+    },
+    "0.75": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.6531,
+          "std": 0.0388
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 469.2288,
+          "std": 11.308
+        },
+        "settle_time_s": {
+          "mean": 5.0501,
+          "std": 0.0689
+        },
+        "swing_peak_deg": {
+          "mean": 27.3822,
+          "std": 0.0439
+        }
+      },
+      "raw": {
+        "success_rate": {
+          "mean": 0.9812,
+          "std": 0.0063
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 322.9573,
+          "std": 10.5274
+        },
+        "settle_time_s": {
+          "mean": 4.4796,
+          "std": 0.0761
+        },
+        "swing_peak_deg": {
+          "mean": 25.0844,
+          "std": 0.598
+        }
+      },
+      "froude": {
+        "success_rate": {
+          "mean": 0.9969,
+          "std": 0.0063
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 315.8536,
+          "std": 8.2777
+        },
+        "settle_time_s": {
+          "mean": 4.481,
+          "std": 0.0764
+        },
+        "swing_peak_deg": {
+          "mean": 25.1202,
+          "std": 0.4993
+        }
+      }
+    },
+    "1.00": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.6969,
+          "std": 0.0306
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 504.6451,
+          "std": 11.2267
+        },
+        "settle_time_s": {
+          "mean": 4.8415,
+          "std": 0.0434
+        },
+        "swing_peak_deg": {
+          "mean": 27.2485,
+          "std": 0.0591
+        }
+      },
+      "raw": {
+        "success_rate": {
+          "mean": 0.9812,
+          "std": 0.0063
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 341.2803,
+          "std": 8.9993
+        },
+        "settle_time_s": {
+          "mean": 4.2712,
+          "std": 0.0522
+        },
+        "swing_peak_deg": {
+          "mean": 24.8721,
+          "std": 0.3114
+        }
+      },
+      "froude": {
+        "success_rate": {
+          "mean": 0.9812,
+          "std": 0.0063
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 341.2803,
+          "std": 8.9993
+        },
+        "settle_time_s": {
+          "mean": 4.2712,
+          "std": 0.0522
+        },
+        "swing_peak_deg": {
+          "mean": 24.8721,
+          "std": 0.3114
+        }
+      }
+    },
+    "1.50": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.7,
+          "std": 0.0269
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 627.4128,
+          "std": 9.0321
+        },
+        "settle_time_s": {
+          "mean": 5.3914,
+          "std": 0.0444
+        },
+        "swing_peak_deg": {
+          "mean": 26.4971,
+          "std": 0.0652
+        }
+      },
+      "raw": {
+        "success_rate": {
+          "mean": 0.9406,
+          "std": 0.0182
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 456.519,
+          "std": 16.2065
+        },
+        "settle_time_s": {
+          "mean": 4.8862,
+          "std": 0.0562
+        },
+        "swing_peak_deg": {
+          "mean": 24.2869,
+          "std": 0.3287
+        }
+      },
+      "froude": {
+        "success_rate": {
+          "mean": 0.95,
+          "std": 0.025
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 425.2866,
+          "std": 10.1509
+        },
+        "settle_time_s": {
+          "mean": 4.6887,
+          "std": 0.0668
+        },
+        "swing_peak_deg": {
+          "mean": 24.4351,
+          "std": 0.1394
+        }
+      }
+    },
+    "2.00": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.3,
+          "std": 0.0375
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 795.1627,
+          "std": 10.0828
+        },
+        "settle_time_s": {
+          "mean": 5.7352,
+          "std": 0.0836
+        },
+        "swing_peak_deg": {
+          "mean": 25.5317,
+          "std": 0.0711
+        }
+      },
+      "raw": {
+        "success_rate": {
+          "mean": 0.8063,
+          "std": 0.0842
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 617.3424,
+          "std": 22.7842
+        },
+        "settle_time_s": {
+          "mean": 5.6615,
+          "std": 0.0771
+        },
+        "swing_peak_deg": {
+          "mean": 23.6854,
+          "std": 0.36
+        }
+      },
+      "froude": {
+        "success_rate": {
+          "mean": 0.8938,
+          "std": 0.0412
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 546.0867,
+          "std": 7.8649
+        },
+        "settle_time_s": {
+          "mean": 5.3167,
+          "std": 0.0586
+        },
+        "swing_peak_deg": {
+          "mean": 23.8411,
+          "std": 0.1121
+        }
+      }
+    },
+    "2.50": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.0656,
+          "std": 0.0319
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 968.0142,
+          "std": 22.993
+        },
+        "settle_time_s": {
+          "mean": 5.5222,
+          "std": 0.1862
+        },
+        "swing_peak_deg": {
+          "mean": 24.9006,
+          "std": 0.1393
+        }
+      },
+      "raw": {
+        "success_rate": {
+          "mean": 0.3125,
+          "std": 0.1854
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 794.4672,
+          "std": 46.5074
+        },
+        "settle_time_s": {
+          "mean": 5.8368,
+          "std": 0.0538
+        },
+        "swing_peak_deg": {
+          "mean": 23.2124,
+          "std": 0.3455
+        }
+      },
+      "froude": {
+        "success_rate": {
+          "mean": 0.7156,
+          "std": 0.0762
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 706.0116,
+          "std": 18.8504
+        },
+        "settle_time_s": {
+          "mean": 5.6822,
+          "std": 0.0685
+        },
+        "swing_peak_deg": {
+          "mean": 23.1939,
+          "std": 0.1425
+        }
+      }
+    }
+  },
+  "realistic_10task_5seed": {
+    "straight_ood": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.6969,
+          "std": 0.0306
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 504.6451,
+          "std": 11.2267
+        },
+        "settle_time_s": {
+          "mean": 4.8415,
+          "std": 0.0434
+        },
+        "swing_peak_deg": {
+          "mean": 27.2485,
+          "std": 0.0591
+        }
+      },
+      "unif_all3": {
+        "success_rate": {
+          "mean": 0.9844,
+          "std": 0.0099
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 341.298,
+          "std": 10.0539
+        },
+        "settle_time_s": {
+          "mean": 4.3735,
+          "std": 0.0433
+        },
+        "swing_peak_deg": {
+          "mean": 24.824,
+          "std": 0.1218
+        }
+      },
+      "rel_tilt_all3": {
+        "success_rate": {
+          "mean": 0.9812,
+          "std": 0.0063
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 341.2803,
+          "std": 8.9993
+        },
+        "settle_time_s": {
+          "mean": 4.2712,
+          "std": 0.0522
+        },
+        "swing_peak_deg": {
+          "mean": 24.8721,
+          "std": 0.3114
+        }
+      }
+    },
+    "turn_ood": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.7188,
+          "std": 0.0648
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 381.7833,
+          "std": 9.1727
+        },
+        "settle_time_s": {
+          "mean": 5.3637,
+          "std": 0.0382
+        },
+        "swing_peak_deg": {
+          "mean": 18.1256,
+          "std": 0.0485
+        }
+      },
+      "unif_all3": {
+        "success_rate": {
+          "mean": 0.9844,
+          "std": 0.0099
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 235.9845,
+          "std": 8.3117
+        },
+        "settle_time_s": {
+          "mean": 4.8788,
+          "std": 0.0588
+        },
+        "swing_peak_deg": {
+          "mean": 16.3216,
+          "std": 0.1343
+        }
+      },
+      "rel_tilt_all3": {
+        "success_rate": {
+          "mean": 0.9906,
+          "std": 0.0077
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 239.897,
+          "std": 8.249
+        },
+        "settle_time_s": {
+          "mean": 4.8377,
+          "std": 0.0222
+        },
+        "swing_peak_deg": {
+          "mean": 16.2701,
+          "std": 0.1707
+        }
+      }
+    },
+    "reverse_negX_3.5m": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.7281,
+          "std": 0.0212
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 506.4682,
+          "std": 5.3779
+        },
+        "settle_time_s": {
+          "mean": 4.8351,
+          "std": 0.0296
+        },
+        "swing_peak_deg": {
+          "mean": 27.1225,
+          "std": 0.0892
+        }
+      },
+      "unif_all3": {
+        "success_rate": {
+          "mean": 0.9844,
+          "std": 0.014
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 347.1192,
+          "std": 5.0544
+        },
+        "settle_time_s": {
+          "mean": 4.3713,
+          "std": 0.0654
+        },
+        "swing_peak_deg": {
+          "mean": 24.6789,
+          "std": 0.1579
+        }
+      },
+      "rel_tilt_all3": {
+        "success_rate": {
+          "mean": 0.9812,
+          "std": 0.0153
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 345.9164,
+          "std": 4.4315
+        },
+        "settle_time_s": {
+          "mean": 4.2844,
+          "std": 0.0163
+        },
+        "swing_peak_deg": {
+          "mean": 25.0147,
+          "std": 0.2836
+        }
+      }
+    },
+    "diag_4.95m": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.7594,
+          "std": 0.0782
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 342.6141,
+          "std": 12.4448
+        },
+        "settle_time_s": {
+          "mean": 5.4696,
+          "std": 0.0777
+        },
+        "swing_peak_deg": {
+          "mean": 18.5846,
+          "std": 0.0581
+        }
+      },
+      "unif_all3": {
+        "success_rate": {
+          "mean": 0.9906,
+          "std": 0.0077
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 230.0943,
+          "std": 7.0269
+        },
+        "settle_time_s": {
+          "mean": 4.8508,
+          "std": 0.0629
+        },
+        "swing_peak_deg": {
+          "mean": 17.5438,
+          "std": 0.2597
+        }
+      },
+      "rel_tilt_all3": {
+        "success_rate": {
+          "mean": 0.9906,
+          "std": 0.0125
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 232.0542,
+          "std": 6.2576
+        },
+        "settle_time_s": {
+          "mean": 4.8173,
+          "std": 0.0262
+        },
+        "swing_peak_deg": {
+          "mean": 17.3788,
+          "std": 0.4396
+        }
+      }
+    },
+    "yaw_120deg": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.6969,
+          "std": 0.0306
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 506.4535,
+          "std": 11.8912
+        },
+        "settle_time_s": {
+          "mean": 4.8541,
+          "std": 0.0434
+        },
+        "swing_peak_deg": {
+          "mean": 27.2444,
+          "std": 0.0597
+        }
+      },
+      "unif_all3": {
+        "success_rate": {
+          "mean": 0.975,
+          "std": 0.0125
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 342.5122,
+          "std": 9.7945
+        },
+        "settle_time_s": {
+          "mean": 4.3472,
+          "std": 0.0402
+        },
+        "swing_peak_deg": {
+          "mean": 24.8734,
+          "std": 0.1384
+        }
+      },
+      "rel_tilt_all3": {
+        "success_rate": {
+          "mean": 0.9781,
+          "std": 0.0159
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 339.4669,
+          "std": 9.6771
+        },
+        "settle_time_s": {
+          "mean": 4.2948,
+          "std": 0.0616
+        },
+        "swing_peak_deg": {
+          "mean": 25.0415,
+          "std": 0.3538
+        }
+      }
+    },
+    "whip_4m_1.6s": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.3656,
+          "std": 0.0606
+        },
+        "physical_fail_rate": {
+          "mean": 0.1875,
+          "std": 0.0431
+        },
+        "fixed_horizon_cost": {
+          "mean": 4709.3821,
+          "std": 350.5608
+        },
+        "settle_time_s": {
+          "mean": 4.3552,
+          "std": 0.0502
+        },
+        "swing_peak_deg": {
+          "mean": 51.0706,
+          "std": 1.149
+        }
+      },
+      "unif_all3": {
+        "success_rate": {
+          "mean": 0.6719,
+          "std": 0.0784
+        },
+        "physical_fail_rate": {
+          "mean": 0.1156,
+          "std": 0.0351
+        },
+        "fixed_horizon_cost": {
+          "mean": 3937.8216,
+          "std": 286.2528
+        },
+        "settle_time_s": {
+          "mean": 4.2956,
+          "std": 0.0855
+        },
+        "swing_peak_deg": {
+          "mean": 48.9088,
+          "std": 1.2497
+        }
+      },
+      "rel_tilt_all3": {
+        "success_rate": {
+          "mean": 0.7281,
+          "std": 0.059
+        },
+        "physical_fail_rate": {
+          "mean": 0.1187,
+          "std": 0.0322
+        },
+        "fixed_horizon_cost": {
+          "mean": 3981.861,
+          "std": 231.2676
+        },
+        "settle_time_s": {
+          "mean": 4.2129,
+          "std": 0.1012
+        },
+        "swing_peak_deg": {
+          "mean": 48.3133,
+          "std": 0.9334
+        }
+      }
+    },
+    "whip_uturn_180deg": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.3688,
+          "std": 0.063
+        },
+        "physical_fail_rate": {
+          "mean": 0.0312,
+          "std": 0.0261
+        },
+        "fixed_horizon_cost": {
+          "mean": 2118.5455,
+          "std": 192.0568
+        },
+        "settle_time_s": {
+          "mean": 5.0993,
+          "std": 0.0147
+        },
+        "swing_peak_deg": {
+          "mean": 50.2731,
+          "std": 0.3579
+        }
+      },
+      "unif_all3": {
+        "success_rate": {
+          "mean": 0.8969,
+          "std": 0.0538
+        },
+        "physical_fail_rate": {
+          "mean": 0.025,
+          "std": 0.0272
+        },
+        "fixed_horizon_cost": {
+          "mean": 1593.2749,
+          "std": 209.9434
+        },
+        "settle_time_s": {
+          "mean": 4.8487,
+          "std": 0.0421
+        },
+        "swing_peak_deg": {
+          "mean": 45.3184,
+          "std": 0.585
+        }
+      },
+      "rel_tilt_all3": {
+        "success_rate": {
+          "mean": 0.8844,
+          "std": 0.075
+        },
+        "physical_fail_rate": {
+          "mean": 0.0187,
+          "std": 0.0303
+        },
+        "fixed_horizon_cost": {
+          "mean": 1557.8844,
+          "std": 206.8382
+        },
+        "settle_time_s": {
+          "mean": 4.872,
+          "std": 0.0267
+        },
+        "swing_peak_deg": {
+          "mean": 45.5265,
+          "std": 0.7278
+        }
+      }
+    },
+    "whip_climb_3d": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.7219,
+          "std": 0.0348
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 1907.9697,
+          "std": 78.8462
+        },
+        "settle_time_s": {
+          "mean": 4.6049,
+          "std": 0.0611
+        },
+        "swing_peak_deg": {
+          "mean": 51.9269,
+          "std": 0.6498
+        }
+      },
+      "unif_all3": {
+        "success_rate": {
+          "mean": 0.95,
+          "std": 0.0334
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 1692.2558,
+          "std": 52.4186
+        },
+        "settle_time_s": {
+          "mean": 4.255,
+          "std": 0.0176
+        },
+        "swing_peak_deg": {
+          "mean": 46.526,
+          "std": 0.9223
+        }
+      },
+      "rel_tilt_all3": {
+        "success_rate": {
+          "mean": 0.9656,
+          "std": 0.023
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 1680.0452,
+          "std": 60.0275
+        },
+        "settle_time_s": {
+          "mean": 4.2586,
+          "std": 0.0704
+        },
+        "swing_peak_deg": {
+          "mean": 46.8678,
+          "std": 0.6592
+        }
+      }
+    },
+    "whip_dive_3d": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.5156,
+          "std": 0.0431
+        },
+        "physical_fail_rate": {
+          "mean": 0.2375,
+          "std": 0.0424
+        },
+        "fixed_horizon_cost": {
+          "mean": 4416.4584,
+          "std": 309.9855
+        },
+        "settle_time_s": {
+          "mean": 4.3431,
+          "std": 0.0301
+        },
+        "swing_peak_deg": {
+          "mean": 54.1183,
+          "std": 1.1215
+        }
+      },
+      "unif_all3": {
+        "success_rate": {
+          "mean": 0.7937,
+          "std": 0.0269
+        },
+        "physical_fail_rate": {
+          "mean": 0.1594,
+          "std": 0.0468
+        },
+        "fixed_horizon_cost": {
+          "mean": 3546.795,
+          "std": 364.6676
+        },
+        "settle_time_s": {
+          "mean": 4.3002,
+          "std": 0.039
+        },
+        "swing_peak_deg": {
+          "mean": 49.8921,
+          "std": 0.715
+        }
+      },
+      "rel_tilt_all3": {
+        "success_rate": {
+          "mean": 0.7875,
+          "std": 0.0159
+        },
+        "physical_fail_rate": {
+          "mean": 0.1688,
+          "std": 0.0424
+        },
+        "fixed_horizon_cost": {
+          "mean": 3608.8205,
+          "std": 327.0127
+        },
+        "settle_time_s": {
+          "mean": 4.2699,
+          "std": 0.0286
+        },
+        "swing_peak_deg": {
+          "mean": 49.8031,
+          "std": 0.7057
+        }
+      }
+    },
+    "whip_hairpin_135": {
+      "lqr": {
+        "success_rate": {
+          "mean": 0.5094,
+          "std": 0.0743
+        },
+        "physical_fail_rate": {
+          "mean": 0.1344,
+          "std": 0.0415
+        },
+        "fixed_horizon_cost": {
+          "mean": 3096.9908,
+          "std": 390.3679
+        },
+        "settle_time_s": {
+          "mean": 5.4353,
+          "std": 0.0188
+        },
+        "swing_peak_deg": {
+          "mean": 46.1806,
+          "std": 0.2912
+        }
+      },
+      "unif_all3": {
+        "success_rate": {
+          "mean": 0.8719,
+          "std": 0.0303
+        },
+        "physical_fail_rate": {
+          "mean": 0.1,
+          "std": 0.0337
+        },
+        "fixed_horizon_cost": {
+          "mean": 2369.2329,
+          "std": 340.6144
+        },
+        "settle_time_s": {
+          "mean": 5.1097,
+          "std": 0.0564
+        },
+        "swing_peak_deg": {
+          "mean": 41.3898,
+          "std": 0.3845
+        }
+      },
+      "rel_tilt_all3": {
+        "success_rate": {
+          "mean": 0.8562,
+          "std": 0.0334
+        },
+        "physical_fail_rate": {
+          "mean": 0.1,
+          "std": 0.0272
+        },
+        "fixed_horizon_cost": {
+          "mean": 2386.0106,
+          "std": 259.8661
+        },
+        "settle_time_s": {
+          "mean": 5.1274,
+          "std": 0.0427
+        },
+        "swing_peak_deg": {
+          "mean": 41.6958,
+          "std": 0.5041
+        }
+      }
+    }
+  },
+  "mppi_ablation_5seed": {
+    "straight_ood": {
+      "base_mppi": {
+        "success_rate": {
+          "mean": 0.9219,
+          "std": 0.0198
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 382.655,
+          "std": 10.9725
+        },
+        "settle_time_s": {
+          "mean": 4.4351,
+          "std": 0.0395
+        },
+        "swing_peak_deg": {
+          "mean": 25.6998,
+          "std": 0.2129
+        }
+      },
+      "plus_ess8": {
+        "success_rate": {
+          "mean": 0.9406,
+          "std": 0.0182
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 362.2407,
+          "std": 10.347
+        },
+        "settle_time_s": {
+          "mean": 4.3956,
+          "std": 0.0577
+        },
+        "swing_peak_deg": {
+          "mean": 25.3087,
+          "std": 0.2421
+        }
+      },
+      "plus_2stage": {
+        "success_rate": {
+          "mean": 0.9781,
+          "std": 0.0077
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 349.524,
+          "std": 9.6432
+        },
+        "settle_time_s": {
+          "mean": 4.3007,
+          "std": 0.0518
+        },
+        "swing_peak_deg": {
+          "mean": 25.0626,
+          "std": 0.2816
+        }
+      },
+      "all3": {
+        "success_rate": {
+          "mean": 0.9812,
+          "std": 0.0063
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 341.2803,
+          "std": 8.9993
+        },
+        "settle_time_s": {
+          "mean": 4.2712,
+          "std": 0.0522
+        },
+        "swing_peak_deg": {
+          "mean": 24.8721,
+          "std": 0.3114
+        }
+      }
+    },
+    "turn_ood": {
+      "base_mppi": {
+        "success_rate": {
+          "mean": 0.9344,
+          "std": 0.0269
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 277.5756,
+          "std": 8.9839
+        },
+        "settle_time_s": {
+          "mean": 5.0324,
+          "std": 0.0371
+        },
+        "swing_peak_deg": {
+          "mean": 16.8906,
+          "std": 0.1145
+        }
+      },
+      "plus_ess8": {
+        "success_rate": {
+          "mean": 0.9437,
+          "std": 0.0234
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 257.5605,
+          "std": 8.7286
+        },
+        "settle_time_s": {
+          "mean": 4.9774,
+          "std": 0.0268
+        },
+        "swing_peak_deg": {
+          "mean": 16.5282,
+          "std": 0.1412
+        }
+      },
+      "plus_2stage": {
+        "success_rate": {
+          "mean": 0.9875,
+          "std": 0.0063
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 246.3038,
+          "std": 8.4929
+        },
+        "settle_time_s": {
+          "mean": 4.8737,
+          "std": 0.0311
+        },
+        "swing_peak_deg": {
+          "mean": 16.3885,
+          "std": 0.1548
+        }
+      },
+      "all3": {
+        "success_rate": {
+          "mean": 0.9906,
+          "std": 0.0077
+        },
+        "physical_fail_rate": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "fixed_horizon_cost": {
+          "mean": 239.897,
+          "std": 8.249
+        },
+        "settle_time_s": {
+          "mean": 4.8377,
+          "std": 0.0222
+        },
+        "swing_peak_deg": {
+          "mean": 16.2701,
+          "std": 0.1707
+        }
+      }
+    },
+    "whip_4m_1.6s": {
+      "base_mppi": {
+        "success_rate": {
+          "mean": 0.625,
+          "std": 0.0576
+        },
+        "physical_fail_rate": {
+          "mean": 0.1437,
+          "std": 0.0375
+        },
+        "fixed_horizon_cost": {
+          "mean": 4224.5266,
+          "std": 284.4611
+        },
+        "settle_time_s": {
+          "mean": 4.2256,
+          "std": 0.0578
+        },
+        "swing_peak_deg": {
+          "mean": 48.8917,
+          "std": 0.9584
+        }
+      },
+      "plus_ess8": {
+        "success_rate": {
+          "mean": 0.6281,
+          "std": 0.0571
+        },
+        "physical_fail_rate": {
+          "mean": 0.1281,
+          "std": 0.0303
+        },
+        "fixed_horizon_cost": {
+          "mean": 4085.6305,
+          "std": 226.8748
+        },
+        "settle_time_s": {
+          "mean": 4.2034,
+          "std": 0.0505
+        },
+        "swing_peak_deg": {
+          "mean": 48.7133,
+          "std": 0.9494
+        }
+      },
+      "plus_2stage": {
+        "success_rate": {
+          "mean": 0.7063,
+          "std": 0.0517
+        },
+        "physical_fail_rate": {
+          "mean": 0.1281,
+          "std": 0.0303
+        },
+        "fixed_horizon_cost": {
+          "mean": 4067.4152,
+          "std": 218.5809
+        },
+        "settle_time_s": {
+          "mean": 4.2077,
+          "std": 0.1003
+        },
+        "swing_peak_deg": {
+          "mean": 48.4965,
+          "std": 0.9556
+        }
+      },
+      "all3": {
+        "success_rate": {
+          "mean": 0.7281,
+          "std": 0.059
+        },
+        "physical_fail_rate": {
+          "mean": 0.1187,
+          "std": 0.0322
+        },
+        "fixed_horizon_cost": {
+          "mean": 3981.861,
+          "std": 231.2676
+        },
+        "settle_time_s": {
+          "mean": 4.2129,
+          "std": 0.1012
+        },
+        "swing_peak_deg": {
+          "mean": 48.3133,
+          "std": 0.9334
+        }
+      }
+    },
+    "whip_uturn_180deg": {
+      "base_mppi": {
+        "success_rate": {
+          "mean": 0.7656,
+          "std": 0.0585
+        },
+        "physical_fail_rate": {
+          "mean": 0.025,
+          "std": 0.0272
+        },
+        "fixed_horizon_cost": {
+          "mean": 1723.2112,
+          "std": 195.7758
+        },
+        "settle_time_s": {
+          "mean": 4.9308,
+          "std": 0.0407
+        },
+        "swing_peak_deg": {
+          "mean": 46.6564,
+          "std": 0.6409
+        }
+      },
+      "plus_ess8": {
+        "success_rate": {
+          "mean": 0.8219,
+          "std": 0.0717
+        },
+        "physical_fail_rate": {
+          "mean": 0.0187,
+          "std": 0.0303
+        },
+        "fixed_horizon_cost": {
+          "mean": 1639.3673,
+          "std": 208.9173
+        },
+        "settle_time_s": {
+          "mean": 4.9261,
+          "std": 0.04
+        },
+        "swing_peak_deg": {
+          "mean": 46.4424,
+          "std": 0.6312
+        }
+      },
+      "plus_2stage": {
+        "success_rate": {
+          "mean": 0.8656,
+          "std": 0.0606
+        },
+        "physical_fail_rate": {
+          "mean": 0.0187,
+          "std": 0.0303
+        },
+        "fixed_horizon_cost": {
+          "mean": 1593.4775,
+          "std": 205.0473
+        },
+        "settle_time_s": {
+          "mean": 4.8914,
+          "std": 0.0259
+        },
+        "swing_peak_deg": {
+          "mean": 45.9741,
+          "std": 0.6932
+        }
+      },
+      "all3": {
+        "success_rate": {
+          "mean": 0.8844,
+          "std": 0.075
+        },
+        "physical_fail_rate": {
+          "mean": 0.0187,
+          "std": 0.0303
+        },
+        "fixed_horizon_cost": {
+          "mean": 1557.8844,
+          "std": 206.8382
+        },
+        "settle_time_s": {
+          "mean": 4.872,
+          "std": 0.0267
+        },
+        "swing_peak_deg": {
+          "mean": 45.5265,
+          "std": 0.7278
+        }
+      }
+    },
+    "whip_dive_3d": {
+      "base_mppi": {
+        "success_rate": {
+          "mean": 0.7188,
+          "std": 0.0296
+        },
+        "physical_fail_rate": {
+          "mean": 0.1844,
+          "std": 0.04
+        },
+        "fixed_horizon_cost": {
+          "mean": 3803.7565,
+          "std": 304.825
+        },
+        "settle_time_s": {
+          "mean": 4.2939,
+          "std": 0.0234
+        },
+        "swing_peak_deg": {
+          "mean": 50.8788,
+          "std": 0.8473
+        }
+      },
+      "plus_ess8": {
+        "success_rate": {
+          "mean": 0.7312,
+          "std": 0.0269
+        },
+        "physical_fail_rate": {
+          "mean": 0.175,
+          "std": 0.0457
+        },
+        "fixed_horizon_cost": {
+          "mean": 3711.3102,
+          "std": 349.2673
+        },
+        "settle_time_s": {
+          "mean": 4.2603,
+          "std": 0.0277
+        },
+        "swing_peak_deg": {
+          "mean": 50.6085,
+          "std": 0.8327
+        }
+      },
+      "plus_2stage": {
+        "success_rate": {
+          "mean": 0.7781,
+          "std": 0.0117
+        },
+        "physical_fail_rate": {
+          "mean": 0.1781,
+          "std": 0.0403
+        },
+        "fixed_horizon_cost": {
+          "mean": 3700.8656,
+          "std": 308.3184
+        },
+        "settle_time_s": {
+          "mean": 4.2747,
+          "std": 0.023
+        },
+        "swing_peak_deg": {
+          "mean": 50.1222,
+          "std": 0.7587
+        }
+      },
+      "all3": {
+        "success_rate": {
+          "mean": 0.7875,
+          "std": 0.0159
+        },
+        "physical_fail_rate": {
+          "mean": 0.1688,
+          "std": 0.0424
+        },
+        "fixed_horizon_cost": {
+          "mean": 3608.8205,
+          "std": 327.0127
+        },
+        "settle_time_s": {
+          "mean": 4.2699,
+          "std": 0.0286
+        },
+        "swing_peak_deg": {
+          "mean": 49.8031,
+          "std": 0.7057
+        }
+      }
+    }
+  },
+  "runtime_ms": {
+    "1": {
+      "concat_tf_ms": 0.76,
+      "sv_mppi_kv_ms": 2.29,
+      "speedup": 0.33
+    },
+    "16": {
+      "concat_tf_ms": 4.97,
+      "sv_mppi_kv_ms": 3.19,
+      "speedup": 1.56
+    },
+    "64": {
+      "concat_tf_ms": 18.84,
+      "sv_mppi_kv_ms": 7.68,
+      "speedup": 2.45
+    }
+  }
+}
