@@ -115,15 +115,18 @@ PYTHONPATH=. python deploy/symval_runtime.py --serve --port 5555 --planner cem
 source /opt/ros/humble/setup.bash && python3 deploy/ros2_px4_node.py
 ```
 
-### 5. Training & Deploying on Custom Airframes (4 Built-In Presets)
-We provide 4 validated airframe presets under [`configs/airframes/`](configs/airframes/README.md) (see the full parameter measurement & tuning table in [`configs/airframes/README.md`](configs/airframes/README.md)):
+### 5. Training & Deploying on Custom Airframes (7 Validated Presets, RflySim / FlyEval Compatible)
+We provide **7 validated airframe presets** under [`configs/airframes/`](configs/airframes/README.md)—including canonical **RflySim / FlyEval** models (**DJI F330**, **DJI F450**, **DJI M100**) with full `ModelParam_*` ($c_T, c_M, T_m, C_R, \omega_b, J_{\text{RP}}$) conversion formulas from [**FlyEval**](https://flyeval.com) and Prof. Quan Quan's *Introduction to Multicopter Design and Control* (see [`configs/airframes/README.md`](configs/airframes/README.md)):
 
-| Preset | Platform | $m_q$ | Wheelbase | Max Thrust | Payload (Train / OOD) | TWR (Nom/Max) | $L_0$ / $h$ |
+| Preset | Platform | $m_q$ | Span | Max Thrust | Payload (Train / OOD) | TWR (Nom/Max) | $L_0$ / $h$ |
 |---|---|---:|---:|---:|---|---:|---|
-| `micro_5inch_fpv.json` | 5" FPV / QAV250 | `0.65 kg` | `250 mm` | `18 N` | `0.08–0.35` / `0.04–0.42 kg` | `2.16 / 1.71` | `0.8 m` / `3.5 cm` |
-| `research_x500_1kg.json` | 1 kg Research Quad | `1.00 kg` | `400 mm` | `20 N` | `0.15–0.55` / `0.08–0.65 kg` | `1.51 / 1.24` | `1.0 m` / `5.0 cm` |
-| `px4_x500_v2_2kg.json` | PX4 X500 v2 / F450 | `2.00 kg` | `500 mm` | `46 N` | `0.30–1.20` / `0.15–1.45 kg` | `1.74 / 1.36` | `1.2 m` / `7.0 cm` |
-| `heavy_delivery_4kg.json` | 680 mm Delivery | `4.20 kg` | `680 mm` | `104 N` | `0.80–2.80` / `0.40–3.30 kg` | `1.77 / 1.41` | `1.8 m` / `10.0 cm` |
+| `micro_5inch_fpv.json` | 5" FPV / QAV250 | `0.65 kg` | `250 mm` | `18.0 N` | `0.08–0.35` / `0.04–0.42 kg` | `2.16 / 1.71` | `0.8 m` / `3.5 cm` |
+| `dji_f330_rfly.json` | **DJI F330 (RflySim)** | `0.85 kg` | `330 mm` | `20.8 N` | `0.12–0.46` / `0.06–0.55 kg` | `1.88 / 1.51` | `0.9 m` / `4.0 cm` |
+| `research_x500_1kg.json` | 1 kg Research Quad | `1.00 kg` | `400 mm` | `20.0 N` | `0.15–0.55` / `0.08–0.65 kg` | `1.51 / 1.24` | `1.0 m` / `5.0 cm` |
+| `dji_f450_rfly.json` | **DJI F450 (RflySim Std)** | `1.40 kg` | `450 mm` | `32.0 N` | `0.20–0.80` / `0.10–0.95 kg` | `1.76 / 1.39` | `1.0 m` / `6.0 cm` |
+| `px4_x500_v2_2kg.json` | PX4 X500 v2 / F450 | `2.00 kg` | `500 mm` | `46.0 N` | `0.30–1.20` / `0.15–1.45 kg` | `1.74 / 1.36` | `1.2 m` / `7.0 cm` |
+| `dji_m100_rfly.json` | **DJI M100 (FlyEval)** | `2.40 kg` | `650 mm` | `58.0 N` | `0.40–1.50` / `0.20–1.80 kg` | `1.79 / 1.41` | `1.3 m` / `8.0 cm` |
+| `heavy_delivery_4kg.json` | 680 mm Delivery | `4.20 kg` | `680 mm` | `104.0 N` | `0.80–2.80` / `0.40–3.30 kg` | `1.77 / 1.41` | `1.8 m` / `10.0 cm` |
 
 Validate any custom airframe JSON (checks schema, hover throttle, OOD TWR, cable stretch, and CARE LQR Hurwitz poles):
 ```bash

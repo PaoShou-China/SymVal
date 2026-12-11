@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "protocol_version": "airframe-preset-v1",
+  "airframe_name": "DJI F450 (RflySim / Quan Quan Textbook Standard, 1.40 kg)",
+  "reference": "Quan Quan, Introduction to Multicopter Design and Control (Springer, 2017); RflySim Init.m & FlyEval (https://flyeval.com)",
+  "dt": 0.02,
+  "substeps": 8,
+  "gravity": 9.81,
+  "quad_mass": 1.40,
+  "nominal_payload_mass": 0.45,
+  "cable_length": 1.00,
+  "cable_stiffness": 1500.0,
+  "cable_damping": 30.0,
+  "airframe": {
+    "wheelbase_m": 0.45,
+    "arm_length_m": 0.225,
+    "arm_xy_m": 0.1591,
+    "inertia_diag": [0.0211, 0.0219, 0.0366],
+    "hook_offset_m": 0.06,
+    "max_motor_thrust_N": 8.0,
+    "km_over_kf": 0.0161,
+    "motor_tau_range_s": [0.018, 0.026],
+    "action_delay_steps": 1,
+    "thrust_eff_range": [0.90, 1.05],
+    "att_kR": [2.00, 2.00, 0.55],
+    "att_kW": [0.36, 0.36, 0.16],
+    "drag_lin_q": [0.28, 0.28, 0.18],
+    "drag_quad_q": 0.048,
+    "drag_quad_p": 0.0030
+  },
+  "rfly_model_params": {
+    "propeller": "DJI 9450 / 1045 (E305/E310 propulsion)",
+    "battery": "3S-4S LiPo (11.1-14.8 V)",
+    "ModelParam_uavMass": 1.40,
+    "ModelParam_uavR": 0.225,
+    "ModelParam_uavJ": [0.0211, 0.0219, 0.0366],
+    "ModelParam_rotorCT": 1.105e-5,
+    "ModelParam_rotorCM": 1.779e-7,
+    "ModelParam_motorT": 0.020,
+    "ModelParam_rotorJm": 6.0e-5,
+    "ModelParam_motorCr": 718.0,
+    "ModelParam_motorWb": 141.0
+  },
+  "mass_splits": {
+    "train_ranges": [[0.20, 0.32], [0.38, 0.58], [0.64, 0.80]],
+    "holdout_points": [0.35, 0.61],
+    "ood_light": [0.10, 0.15],
+    "ood_heavy": [0.85, 0.95]
+  },
+  "action": {
+    "dim": 3,
+    "low": [-4.8, -4.8, -3.5],
+    "high": [4.8, 4.8, 5.8],
+    "max_delta_per_step": 1.1,
+    "motor_max_delta_per_step": 0.25
+  },
+  "knots": {
+    "horizon": 64,
+    "indices": [0, 4, 10, 20, 38, 63]
+  },
+  "history_len": 32,
+  "tasks": {
+    "straight": {
+      "start_payload": [0.0, 0.0, 1.0],
+      "goal_payload": [3.5, 0.0, 1.0],
+      "move_duration_s": 2.9,
+      "episode_steps": 360
+    },
+    "turn": {
+      "start_payload": [0.0, 0.0, 1.0],
+      "corner_payload": [2.5, 0.0, 1.0],
+      "goal_payload": [2.5, 2.5, 1.0],
+      "move_duration_s": 3.9,
+      "episode_steps": 410
+    }
+  },
+  "cost": {
+    "gamma": 0.99,
+    "scales": { "pos": 0.5, "vel": 0.8, "swing": 0.25, "swing_vel": 0.8 },
+    "q_stage": [2.0, 0.5, 1.2, 0.3],
+    "p_terminal": [4.0, 1.5, 2.5, 0.8],
+    "lambda_terminal": 1.0,
+    "w_action": 0.015,
+    "w_action_rate": 0.08,
+    "fail_step_floor": [12.0, 6.0, 10.0, 5.0],
+    "fail_terminal_floor": [16.0, 8.0, 12.0, 6.0],
+    "w_fail": 80.0
+  },
+  "acceptance": {
+    "arrival_pos_m": 0.20,
+    "settle_pos_m": 0.15,
+    "settle_vel_mps": 0.15,
+    "settle_swing_rad": 0.08726646,
+    "settle_swing_vel_rps": 0.25,
+    "hold_steps": 50,
+    "max_tilt_rad": 1.221730,
+    "max_omega_rps": 14.0,
+    "z_drone_min_m": 0.5,
+    "z_drone_max_m": 4.8,
+    "z_payload_min_m": 0.15,
+    "corridor_xy_margin_m": 2.0,
+    "slack_tension_ratio": 0.05,
+    "slack_min_consec_steps": 2,
+    "severe_slack_single_steps": 12,
+    "severe_slack_total_steps": 25,
+    "severe_slack_max_events": 4
+  },
+  "mppi": {
+    "num_samples": 64,
+    "temperature": 0.25,
+    "corr_tau_s": 0.25,
+    "noise_std": [1.1, 1.1, 0.95],
+    "noise_clip": 2.4,
+    "select_mode": "best_of_mean_and_elite"
+  }
+}
