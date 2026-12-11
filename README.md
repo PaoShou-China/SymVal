@@ -19,6 +19,10 @@ At each **50 Hz** control step (`20 ms` budget), SymVal:
 ```text
 SymVal/
 ├── configs/                        # Frozen physics & benchmark protocol (slung_load.json)
+├── deploy/                         # Deployment runtime, Gazebo Harmonic (Sim 8) & ROS 2 + PX4 Offboard
+│   ├── symval_runtime.py           # Standalone 50 Hz controller & localhost TCP inference server
+│   ├── ros2_px4_node.py            # ROS 2 Humble + PX4 Offboard 50 Hz node with watchdog
+│   └── gazebo/                     # Gazebo Sim 8 (DART 400 Hz) SDF world, closed-loop runner & demo script
 ├── docs/                           # Acceptance criteria, experiment logs, and audit notes
 ├── envs/                           # Genesis GPU realistic slung-load env & MuJoCo RK4 tendon env
 ├── mbrl/                           # Cross-Attn Sequence Critic, LQR-Flatness chassis, MPPI/CEM, D4 & Froude
@@ -68,6 +72,19 @@ SymVal/
 - **RTX 3090 GPU**: `2.23 ms` (PyTorch FP32 Eager) / `0.81 ms` (FP32 CUDA Graph) / **`0.55 ms`** (FP16 CUDA Graph)
 - **Desktop CPU (PyTorch FP32)**: `4.37 ms` (1 thread) / `2.55 ms` (4 threads) / `3.67–4.86 ms` end-to-end closed-loop step (vs. `23.68 ms` nominal RK2 rollout MPPI and `91.95 ms` $\mathcal{L}_1$-RK2 rollout MPPI).
 
+### 5. Zero-Shot Gazebo Harmonic (Sim 8.15.0, DART 400 Hz) Deployment Validation
+Trained exclusively in Genesis, the frozen `rel_tilt_seed11.pt` critic transfers zero-shot into **Gazebo Sim 8.15.0 (DART 400 Hz)** with unilateral cable tension ($T \ge 0$), $5\text{ cm}$ hook torques, $30\text{ ms}$ motor lag, $20\text{ ms}$ actuation delay, and wind gusts at **50 Hz (`5.35 ms` p50 end-to-end latency)**:
+
+| Gazebo Scenario (OOD $m_p$, wind) | LQR–Flat Succ / RMSE / Max $\theta$ | **SymVal CEM** Succ / RMSE / Max $\theta$ |
+|---|---|---|
+| Straight ($0.52\text{ kg}$, $[1.5,0.5]\text{ m/s}$) | False / `0.218 m` / `28.5°` | **True** / **`0.188 m`** / **`25.3°`** |
+| Straight ($0.60\text{ kg}$, $[1.8,-0.8]\text{ m/s}$) | False / `0.271 m` / `28.0°` | **True** / **`0.223 m`** / **`24.9°`** |
+| 90° Turn ($0.52\text{ kg}$, $[1.2,1.0]\text{ m/s}$) | False / `0.264 m` / `38.1°` | **True** / **`0.252 m`** / **`32.4°`** |
+| 90° Turn ($0.12\text{ kg}$, $[-1.5,0.8]\text{ m/s}$) | False / `0.375 m` / `51.8°` | False (`0.083 m` final) / **`0.338 m`** / **`44.9°`** |
+| 180° U-Turn ($0.52\text{ kg}$, $[1.5,0.0]\text{ m/s}$) | True / `0.315 m` / `42.6°` | **True** / **`0.272 m`** / **`37.3°`** |
+| 180° U-Turn ($0.60\text{ kg}$, $[1.2,0.6]\text{ m/s}$) | True / `0.324 m` / `40.1°` | **True** / **`0.287 m`** / **`35.6°`** |
+| **Overall (6 OOD Scenarios)** | **2 / 6 (33.3%)** | **5 / 6 (83.3%, +50.0 pp)** |
+
 ---
 
 ## Quickstart
@@ -88,7 +105,17 @@ PYTHONPATH=. python -m unittest discover -s tests -v
 PYTHONPATH=. python scripts/run_full_5seed_sota.py
 ```
 
-### 4. Inspect All Logged Results
+### 4. Zero-Shot Gazebo Harmonic (Sim 8) & ROS 2 + PX4 Deployment
+```bash
+# 1) Run zero-shot Gazebo Harmonic (DART 400 Hz) closed-loop benchmark
+bash deploy/gazebo/run_gazebo_demo.sh
+
+# 2) Or run standalone 50 Hz SymVal server + ROS 2 Humble / PX4 Offboard node
+PYTHONPATH=. python deploy/symval_runtime.py --serve --port 5555 --planner cem
+source /opt/ros/humble/setup.bash && python3 deploy/ros2_px4_node.py
+```
+
+### 5. Inspect All Logged Results
 All numbers reported in the paper are directly stored in JSON format under `runs/v2_full/`:
 - `runs/v2_full/paper_final_results.json` — Clean & 10-task realistic 5-seed benchmarks, Froude scaling, linear probes, runtime.
 - `runs/v2_full/full_5seed_sota_benchmark.json` — Unified 5-seed $\mathcal{L}_1$-LQR, $\mathcal{L}_1$-MPPI, Hist-TF Actor, MPPI/Hybrid/CEM, Table IV, $L_H$, $D_4$, and slack/snap statistics.
