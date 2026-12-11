@@ -161,9 +161,11 @@ class SlungLoadGenesisBackend:
             rigid_options=gs.options.RigidOptions(enable_collision=False, batch_links_info=True),
             show_viewer=False,
         )
+        af = cfg.get("airframe", {})
+        urdf_name = str(af.get("urdf", "quadrotor.urdf"))
         self.drone = self.scene.add_entity(
             gs.morphs.Drone(
-                file=str(Path(__file__).with_name("quadrotor.urdf")),
+                file=str(Path(__file__).with_name(urdf_name)),
                 model="CF2X",
                 propellers_spin=(1, -1, 1, -1),
                 default_base_ang_damping_scale=0.0,
@@ -175,9 +177,10 @@ class SlungLoadGenesisBackend:
         self.scene.build(n_envs=num_envs)
         self._all_envs_idx = list(range(num_envs))
 
-        # Precompute allocation inverse B_inv for X-quad matching quadrotor.urdf
-        d = _ARM_XY
-        c = _KM_OVER_KF
+        # Precompute allocation inverse B_inv for X-quad matching URDF
+        d = float(af.get("arm_xy_m", _ARM_XY))
+        c = float(af.get("km_over_kf", _KM_OVER_KF))
+        self.max_motor_thrust = float(af.get("max_motor_thrust_N", _MAX_MOTOR_THRUST))
         B = torch.tensor(
             [
                 [1.0, 1.0, 1.0, 1.0],
@@ -189,7 +192,9 @@ class SlungLoadGenesisBackend:
             dtype=torch.float32,
         )
         self.B_inv = torch.linalg.inv(B)
-        self.inertia = torch.tensor(_INERTIA, device=device, dtype=torch.float32)
+        self.inertia = torch.tensor(af.get("inertia_diag", _INERTIA), device=device, dtype=torch.float32)
+        self.att_kR = torch.tensor(af.get("att_kR", [1.8, 1.8, 0.5]), device=device, dtype=torch.float32)
+        self.att_kW = torch.tensor(af.get("att_kW", [0.32, 0.32, 0.14]), device=device, dtype=torch.float32)
 
     def set_payload_mass(self, masses: torch.Tensor) -> None:
         self.payload.set_links_mass(masses[:, None], links_idx_local=[0], envs_idx=self._all_envs_idx)
@@ -378,7 +383,7 @@ class SlungLoadEnv:
         }
         self.backend.set_rigid_state(rigid, mask=mask)
 
-        u_hov_nom = math.sqrt(self.m_nom * self.g / 20.0)
+        u_hov_nom = math.sqrt(self.m_nom * self.g / (4.0 * self.backend.max_motor_thrust))
         self.motors = torch.where(mask[:, None], torch.full_like(self.motors, u_hov_nom), self.motors)
         self.prev_action = torch.where(mask[:, None], torch.zeros_like(self.prev_action), self.prev_action)
         self.step_buf = torch.where(mask, torch.zeros_like(self.step_buf), self.step_buf)
@@ -468,7 +473,8 @@ class SlungLoadEnv:
         F_d = torch.cat((F_xy * scale, F_dz[:, None]), dim=-1)
 
         b3 = R[:, :, 2]
-        T_d = (F_d * b3).sum(dim=-1).clamp(1.0, 19.6)
+        f_max_tot = 4.0 * self.backend.max_motor_thrust * 0.98
+        T_d = (F_d * b3).sum(dim=-1).clamp(1.0, f_max_tot)
 
         b3d = F_d / F_d.norm(dim=-1, keepdim=True).clamp_min(1e-6)
         b1c = torch.zeros_like(b3d)
@@ -481,16 +487,17 @@ class SlungLoadEnv:
         err_mat = 0.5 * (R_d.transpose(-1, -2) @ R - R.transpose(-1, -2) @ R_d)
         e_R = torch.stack((err_mat[:, 2, 1], err_mat[:, 0, 2], err_mat[:, 1, 0]), dim=-1)
 
-        kR = torch.tensor([1.8, 1.8, 0.5], device=self.device)
-        kW = torch.tensor([0.32, 0.32, 0.14], device=self.device)
+        kR = self.backend.att_kR
+        kW = self.backend.att_kW
         tau_d = -kR * e_R - kW * omega_b + torch.linalg.cross(
             omega_b, self.backend.inertia * omega_b, dim=-1
         )
 
         wrench = torch.cat((T_d[:, None], tau_d), dim=-1)
         f_motor = (self.backend.B_inv @ wrench[..., None]).squeeze(-1)
-        sat_flag = ((f_motor <= 0.02) | (f_motor >= _MAX_MOTOR_THRUST - 0.02)).float().mean(dim=-1)
-        u_raw = (f_motor.clamp(0.0, _MAX_MOTOR_THRUST) / _MAX_MOTOR_THRUST).sqrt()
+        f_lim = self.backend.max_motor_thrust
+        sat_flag = ((f_motor <= 0.02) | (f_motor >= f_lim - 0.02)).float().mean(dim=-1)
+        u_raw = (f_motor.clamp(0.0, f_lim) / f_lim).sqrt()
         lo = (self.motors - self.motor_max_delta).clamp(0.0, 1.0)
         hi = (self.motors + self.motor_max_delta).clamp(0.0, 1.0)
         u_motor = u_raw.clamp(lo, hi)

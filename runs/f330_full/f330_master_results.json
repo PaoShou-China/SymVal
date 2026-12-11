@@ -1,0 +1,552 @@
+{
+  "config": "/home/ubuntu/\u684c\u9762/cdh/quadrotor-clf-mppi/configs/airframes/dji_f330_06m.json",
+  "started_at": "2026-12-11 23:53:06",
+  "dataset_stats": {
+    "origins": 6560,
+    "branches": 209920,
+    "branch_steps_M": 13.43,
+    "fail_pct": 0.01
+  },
+  "table2_10task": {
+    "lqr_flat": {
+      "straight_ood": {
+        "mean": 55.13,
+        "std": 2.5
+      },
+      "turn_ood": {
+        "mean": 77.19,
+        "std": 1.21
+      },
+      "reverse_negX_3.5m": {
+        "mean": 42.57,
+        "std": 2.11
+      },
+      "diag_4.95m": {
+        "mean": 78.81,
+        "std": 0.93
+      },
+      "yaw_120deg": {
+        "mean": 77.06,
+        "std": 1.18
+      },
+      "whip_4m_1.6s": {
+        "mean": 63.0,
+        "std": 2.75
+      },
+      "whip_uturn_180deg": {
+        "mean": 29.31,
+        "std": 2.51
+      },
+      "whip_climb_3d": {
+        "mean": 49.94,
+        "std": 3.48
+      },
+      "whip_dive_3d": {
+        "mean": 74.62,
+        "std": 2.33
+      },
+      "whip_hairpin_135": {
+        "mean": 37.94,
+        "std": 1.64
+      }
+    },
+    "dr_ppo": {
+      "straight_ood": {
+        "mean": 70.63,
+        "std": 0.0
+      },
+      "turn_ood": {
+        "mean": 73.75,
+        "std": 0.0
+      },
+      "reverse_negX_3.5m": {
+        "mean": 65.94,
+        "std": 0.0
+      },
+      "diag_4.95m": {
+        "mean": 77.5,
+        "std": 0.0
+      },
+      "yaw_120deg": {
+        "mean": 67.5,
+        "std": 0.0
+      },
+      "whip_4m_1.6s": {
+        "mean": 56.88,
+        "std": 0.0
+      },
+      "whip_uturn_180deg": {
+        "mean": 70.0,
+        "std": 0.0
+      },
+      "whip_climb_3d": {
+        "mean": 73.75,
+        "std": 0.0
+      },
+      "whip_dive_3d": {
+        "mean": 70.0,
+        "std": 0.0
+      },
+      "whip_hairpin_135": {
+        "mean": 71.56,
+        "std": 0.0
+      }
+    },
+    "uniform": {
+      "straight_ood": {
+        "mean": 97.56,
+        "std": 1.51
+      },
+      "turn_ood": {
+        "mean": 99.13,
+        "std": 0.7
+      },
+      "reverse_negX_3.5m": {
+        "mean": 98.06,
+        "std": 1.21
+      },
+      "diag_4.95m": {
+        "mean": 99.31,
+        "std": 0.37
+      },
+      "yaw_120deg": {
+        "mean": 99.19,
+        "std": 0.42
+      },
+      "whip_4m_1.6s": {
+        "mean": 93.81,
+        "std": 2.88
+      },
+      "whip_uturn_180deg": {
+        "mean": 97.63,
+        "std": 1.3
+      },
+      "whip_climb_3d": {
+        "mean": 98.69,
+        "std": 0.67
+      },
+      "whip_dive_3d": {
+        "mean": 98.75,
+        "std": 0.77
+      },
+      "whip_hairpin_135": {
+        "mean": 98.44,
+        "std": 0.69
+      }
+    },
+    "symval": {
+      "straight_ood": {
+        "mean": 98.69,
+        "std": 0.67
+      },
+      "turn_ood": {
+        "mean": 99.19,
+        "std": 0.88
+      },
+      "reverse_negX_3.5m": {
+        "mean": 98.25,
+        "std": 0.61
+      },
+      "diag_4.95m": {
+        "mean": 99.63,
+        "std": 0.36
+      },
+      "yaw_120deg": {
+        "mean": 99.19,
+        "std": 0.68
+      },
+      "whip_4m_1.6s": {
+        "mean": 96.25,
+        "std": 1.62
+      },
+      "whip_uturn_180deg": {
+        "mean": 98.0,
+        "std": 0.64
+      },
+      "whip_climb_3d": {
+        "mean": 98.75,
+        "std": 0.79
+      },
+      "whip_dive_3d": {
+        "mean": 99.12,
+        "std": 0.78
+      },
+      "whip_hairpin_135": {
+        "mean": 98.63,
+        "std": 0.15
+      }
+    },
+    "summary": {
+      "lqr_flat_10mean": [
+        58.56,
+        1.39
+      ],
+      "dr_ppo_10mean": 69.75,
+      "uniform_10mean": [
+        98.06,
+        0.92
+      ],
+      "symval_10mean": [
+        98.57,
+        0.66
+      ]
+    }
+  },
+  "table3_sota": {
+    "l1_lqr": {
+      "straight_ood": {
+        "mean": 44.94,
+        "std": 1.95
+      },
+      "turn_ood": {
+        "mean": 61.69,
+        "std": 0.38
+      },
+      "whip_4m_1.6s": {
+        "mean": 56.31,
+        "std": 4.43
+      },
+      "whip_uturn_180deg": {
+        "mean": 37.94,
+        "std": 1.26
+      },
+      "whip_climb_3d": {
+        "mean": 49.12,
+        "std": 0.9
+      },
+      "mean_5task": 50.0
+    },
+    "hist_tf": {
+      "straight_ood": {
+        "mean": 83.0,
+        "std": 2.85
+      },
+      "turn_ood": {
+        "mean": 88.81,
+        "std": 0.78
+      },
+      "whip_4m_1.6s": {
+        "mean": 74.63,
+        "std": 3.2
+      },
+      "whip_uturn_180deg": {
+        "mean": 65.5,
+        "std": 5.7
+      },
+      "whip_climb_3d": {
+        "mean": 89.31,
+        "std": 2.91
+      },
+      "mean_5task": 80.25
+    },
+    "mppi": {
+      "straight_ood": {
+        "mean": 98.69,
+        "std": 0.67
+      },
+      "turn_ood": {
+        "mean": 99.19,
+        "std": 0.88
+      },
+      "whip_4m_1.6s": {
+        "mean": 96.25,
+        "std": 1.62
+      },
+      "whip_uturn_180deg": {
+        "mean": 98.0,
+        "std": 0.64
+      },
+      "whip_climb_3d": {
+        "mean": 98.75,
+        "std": 0.79
+      },
+      "mean_5task": 98.18
+    },
+    "hybrid": {
+      "straight_ood": {
+        "mean": 99.0,
+        "std": 0.41
+      },
+      "turn_ood": {
+        "mean": 99.56,
+        "std": 0.47
+      },
+      "whip_4m_1.6s": {
+        "mean": 97.0,
+        "std": 1.39
+      },
+      "whip_uturn_180deg": {
+        "mean": 98.25,
+        "std": 0.42
+      },
+      "whip_climb_3d": {
+        "mean": 99.06,
+        "std": 0.59
+      },
+      "mean_5task": 98.57
+    },
+    "cem": {
+      "straight_ood": {
+        "mean": 99.0,
+        "std": 0.41
+      },
+      "turn_ood": {
+        "mean": 99.69,
+        "std": 0.28
+      },
+      "whip_4m_1.6s": {
+        "mean": 97.56,
+        "std": 1.14
+      },
+      "whip_uturn_180deg": {
+        "mean": 98.63,
+        "std": 0.43
+      },
+      "whip_climb_3d": {
+        "mean": 99.12,
+        "std": 0.5
+      },
+      "mean_5task": 98.8
+    }
+  },
+  "table4_and_mech": {
+    "table4": {
+      "scalar": {
+        "r_sel": [
+          6.75,
+          0.68
+        ],
+        "rho": 0.871,
+        "top3": 67.4,
+        "zanc": 18.6,
+        "uturn": [
+          46.81,
+          3.31
+        ],
+        "sprint": [
+          84.5,
+          3.18
+        ]
+      },
+      "decomp": {
+        "r_sel": [
+          5.84,
+          0.74
+        ],
+        "rho": 0.886,
+        "top3": 69.9,
+        "zanc": 19.6,
+        "uturn": [
+          48.25,
+          2.41
+        ],
+        "sprint": [
+          82.81,
+          11.29
+        ]
+      },
+      "ldiff": {
+        "r_sel": [
+          1.84,
+          0.13
+        ],
+        "rho": 0.961,
+        "top3": 91.8,
+        "zanc": 5.6,
+        "uturn": [
+          97.63,
+          1.3
+        ],
+        "sprint": [
+          93.81,
+          2.88
+        ]
+      },
+      "full": {
+        "r_sel": [
+          1.85,
+          0.12
+        ],
+        "rho": 0.961,
+        "top3": 91.4,
+        "zanc": 5.6,
+        "uturn": [
+          98.0,
+          0.64
+        ],
+        "sprint": [
+          96.25,
+          1.62
+        ]
+      }
+    },
+    "d4": {
+      "reverse_negX_3.5m": {
+        "no_d4": [
+          96.25,
+          0.63
+        ],
+        "with_d4": [
+          98.25,
+          0.61
+        ]
+      },
+      "diag_4.95m": {
+        "no_d4": [
+          98.75,
+          0.2
+        ],
+        "with_d4": [
+          99.63,
+          0.36
+        ]
+      },
+      "yaw_120deg": {
+        "no_d4": [
+          99.13,
+          0.46
+        ],
+        "with_d4": [
+          99.19,
+          0.68
+        ]
+      },
+      "whip_hairpin_135": {
+        "no_d4": [
+          97.12,
+          0.85
+        ],
+        "with_d4": [
+          98.63,
+          0.15
+        ]
+      }
+    },
+    "lh": {
+      "straight_ood": {
+        "1": [
+          82.69,
+          8.98
+        ],
+        "4": [
+          92.38,
+          5.74
+        ],
+        "16": [
+          98.56,
+          0.32
+        ],
+        "32": [
+          98.69,
+          0.67
+        ]
+      },
+      "whip_uturn_180deg": {
+        "1": [
+          52.56,
+          3.79
+        ],
+        "4": [
+          58.06,
+          7.06
+        ],
+        "16": [
+          89.19,
+          2.75
+        ],
+        "32": [
+          98.0,
+          0.64
+        ]
+      },
+      "whip_4m_1.6s": {
+        "1": [
+          91.88,
+          3.86
+        ],
+        "4": [
+          95.19,
+          1.23
+        ],
+        "16": [
+          95.94,
+          1.68
+        ],
+        "32": [
+          96.25,
+          1.62
+        ]
+      }
+    },
+    "slack": {
+      "lqr_flat": {
+        "slack_ep_pct": [
+          0.0,
+          0.0
+        ],
+        "snaps_per_ep": [
+          0.0,
+          0.0
+        ]
+      },
+      "l1_lqr": {
+        "slack_ep_pct": [
+          0.0,
+          0.0
+        ],
+        "snaps_per_ep": [
+          0.0,
+          0.0
+        ]
+      },
+      "symval": {
+        "slack_ep_pct": [
+          0.0,
+          0.0
+        ],
+        "snaps_per_ep": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "fig_data_done": true,
+  "froude_and_runtime": {
+    "froude_L150_froude": [
+      44.69,
+      5.82
+    ],
+    "runtime": {
+      "gpu_batch": {
+        "1": {
+          "p50": 2.466,
+          "p95": 2.69
+        },
+        "16": {
+          "p50": 3.36,
+          "p95": 3.762
+        },
+        "64": {
+          "p50": 7.847,
+          "p95": 8.2
+        }
+      },
+      "cpu_b1": {
+        "1_thr": {
+          "p50": 4.597,
+          "p95": 4.682
+        },
+        "4_thr": {
+          "p50": 2.68,
+          "p95": 3.973
+        },
+        "12_thr": {
+          "p50": 3.151,
+          "p95": 3.192
+        }
+      }
+    }
+  },
+  "total_elapsed_s": 3465.7
+}

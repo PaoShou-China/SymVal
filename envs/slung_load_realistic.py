@@ -45,9 +45,10 @@ class RealisticSlungEnv(SlungLoadEnv):
         motor_asym_range: Tuple[float, float] = (1.0, 1.0),
         cable_dropout_prob: float = 0.0,
     ):
-        self.hook_offset_m = float(hook_offset_m)
-        self.action_delay_steps = int(action_delay_steps)
-        self.motor_tau_range = motor_tau_range
+        af = cfg.get("airframe", {})
+        self.hook_offset_m = float(af.get("hook_offset_m", hook_offset_m)) if hook_offset_m == 0.05 and "hook_offset_m" in af else float(hook_offset_m)
+        self.action_delay_steps = int(af.get("action_delay_steps", action_delay_steps))
+        self.motor_tau_range = tuple(af["motor_tau_range_s"]) if (motor_tau_range == (0.025, 0.035) and "motor_tau_range_s" in af) else motor_tau_range
         self.thrust_eff_range = thrust_eff_range
         self.wind_speed_max = float(wind_speed_max)
         self.gust_std = float(gust_std)
@@ -74,10 +75,10 @@ class RealisticSlungEnv(SlungLoadEnv):
         self.act_queue = torch.zeros((num_envs, max(self.action_delay_steps, 1), 3), device=dev)
         self.wind_mean = torch.zeros((num_envs, 3), device=dev)
         self.wind_gust = torch.zeros((num_envs, 3), device=dev)
-        self.drag_lin_q = torch.tensor([0.25, 0.25, 0.15], device=dev)
-        self.drag_quad_q = 0.04
+        self.drag_lin_q = torch.tensor(af.get("drag_lin_q", [0.25, 0.25, 0.15]), device=dev, dtype=torch.float32)
+        self.drag_quad_q = float(af.get("drag_quad_q", 0.04))
         # Realistic r=0.05 m sphere/box payload: 0.5 * 1.225 * 0.5 * pi * 0.05^2 = 0.0024 N s^2/m^2
-        self.drag_quad_p = 0.0024
+        self.drag_quad_p = float(af.get("drag_quad_p", 0.0024))
         self._fixed_wind_override: Optional[torch.Tensor] = None
         self._noise_gen = torch.Generator(device=dev).manual_seed(seed + 77777)
 
