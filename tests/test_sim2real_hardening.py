@@ -100,15 +100,13 @@ class TestSim2RealHardening(unittest.TestCase):
             torch.cuda.synchronize()
             self.assertTrue(torch.isfinite(out_g["J_hat"]).all().item())
 
-        # 2) Verify RealisticSlungEnv with downwash, asymmetric lag, delay jitter & vel LPF
+        # 2) Verify RealisticSlungEnv with mainstream asymmetric motor lag, delay jitter & vel LPF
         env = RealisticSlungEnv(
             cfg, num_envs=8, device="cuda:0", mass_split="ood_all", task_mode="straight", seed=7,
-            downwash_coeff_range=(0.01, 0.04), motor_tau_down_mult_range=(1.5, 2.5),
-            delay_jitter_steps=1, obs_vel_lpf_alpha=0.65,
+            motor_tau_down_mult_range=(1.5, 2.5), delay_jitter_steps=1, obs_vel_lpf_alpha=0.65,
         )
         env.reset()
         self.assertTrue((env.motor_tau_down > env.motor_tau).all().item())
-        self.assertTrue((env.downwash_coeff >= 0.01).all().item())
         for _ in range(10):
             _, _, info = env.step(torch.zeros((8, 3), device=device))
             sn = env.get_noisy_state_dict()
