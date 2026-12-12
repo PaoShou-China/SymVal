@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""ROS 2 Humble + PX4 Offboard 50 Hz deployment node for SymVal (Sim-to-Real Hardened).
+"""ROS 2 Humble + PX4 Offboard 50 Hz deployment node for SymVal (Flight-Test Safe State Machine).
 
-Features:
-  - Bypasses PX4 outer position/velocity loops: publishes direct Attitude+Thrust OR Body-Rate+Thrust.
-  - Subscribes to `/symval/alpha_res` (Float32 in [0, 1]) for smooth RC-knob residual ramp-in
-    (0.0 = pure LQR-Flat verification -> 0.3 -> 0.6 -> 1.0 = full SymVal).
-  - Subscribes to `/symval/battery_voltage` (Float32, V) for live battery-sag thrust compensation.
-  - Built-in 100 ms telemetry watchdog with automatic zero-residual hover fallback.
-  - Uses ENU->NED quaternion conversion from `deploy/symval_runtime.py`.
+Flight-test safety state machine:
+  1. STANDBY_PX4_POSCTL (Default):
+     - Takeoff, payload liftoff, and initial hover are handled strictly by Pixhawk's native
+       PX4 Position/Hold controller (never a custom slung-load outer loop on the ground).
+     - This node continuously monitors mocap telemetry and pre-warms the SymVal history buffer.
+  2. OFFBOARD_ACTIVE (Only when airborne z > 0.6 m AND `/symval/engage == True` AND mocap fresh):
+     - Hands over to 50 Hz SymVal direct Attitude+Thrust / Body-Rate+Thrust Offboard control.
+     - Starts at `alpha_res = 0.0` (LQR-Flat chassis) and ramps smoothly to `1.0` via `/symval/alpha_res`.
+  3. FALLBACK_PX4_POSCTL (On mocap timeout > 100 ms OR `/symval/engage == False`):
+     - Immediately ceases attitude/rate publishing and requests handover back to Pixhawk's
+       native Position/Hold controller.
 """
 from __future__ import annotations
 
@@ -22,7 +26,7 @@ try:
     from nav_msgs.msg import Odometry
     from rclpy.node import Node
     from rclpy.qos import QoSProfile, ReliabilityPolicy
-    from std_msgs.msg import Float32
+    from std_msgs.msg import Bool, Float32, String
 except ImportError as exc:
     raise SystemExit(
         "ROS 2 Humble (rclpy) is required to run ros2_px4_node.py. "
@@ -31,26 +35,29 @@ except ImportError as exc:
 
 
 class SymValROS2PX4Node(Node):
-    def __init__(self, host: str = "127.0.0.1", port: int = 5555, hover_z: float = 1.0):
+    def __init__(self, host: str = "127.0.0.1", port: int = 5555, hover_z: float = 1.0, min_engage_z: float = 0.6):
         super().__init__("symval_px4_offboard")
         qos = QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.quad_odom: Optional[Odometry] = None
         self.load_odom: Optional[Odometry] = None
         self.last_rx_time: float = 0.0
         self.hover_z = float(hover_z)
-        self.alpha_res: float = 0.0  # Safe default: start at 0.0 (pure LQR-Flat), ramp up via RC knob!
+        self.min_engage_z = float(min_engage_z)
+        self.engaged: bool = False          # Takeoff stays in Pixhawk native Position mode!
+        self.alpha_res: float = 0.0         # Smooth RC-knob residual ramp-in [0.0 -> 1.0]
         self.battery_v: Optional[float] = None
         self.inited = False
+        self.state = "STANDBY_PX4_POSCTL"
 
         self.create_subscription(Odometry, "/mocap/quad_odometry", self._on_quad, qos)
         self.create_subscription(Odometry, "/mocap/payload_odometry", self._on_load, qos)
+        self.create_subscription(Bool, "/symval/engage", self._on_engage, 5)
         self.create_subscription(Float32, "/symval/alpha_res", self._on_alpha, 5)
         self.create_subscription(Float32, "/symval/battery_voltage", self._on_bat, 5)
 
-        # Direct Attitude + Normalized Collective Thrust (bypass PX4 outer position loop)
         self.pub_att = self.create_publisher(PoseStamped, "/symval/px4_attitude_setpoint", 10)
-        # Direct Body-Rate + Normalized Collective Thrust (lowest-lag PX4 VehicleRatesSetpoint)
         self.pub_rates = self.create_publisher(TwistStamped, "/symval/px4_rates_setpoint", 10)
+        self.pub_mode = self.create_publisher(String, "/symval/flight_state", 5)
 
         self.sock = socket.create_connection((host, port), timeout=5.0)
         self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
@@ -59,7 +66,8 @@ class SymValROS2PX4Node(Node):
 
         self.create_timer(0.02, self._control_cb)  # 50 Hz
         self.get_logger().info(
-            f"SymVal ROS 2 Offboard node ready ({host}:{port}, 50 Hz, initial alpha_res={self.alpha_res:.2f})."
+            f"SymVal ROS 2 node ready ({host}:{port}, 50 Hz). "
+            "Takeoff & hover use Pixhawk native Position controller; publish /symval/engage=True airborne to activate."
         )
 
     def _on_quad(self, msg: Odometry) -> None:
@@ -68,6 +76,11 @@ class SymValROS2PX4Node(Node):
 
     def _on_load(self, msg: Odometry) -> None:
         self.load_odom = msg
+
+    def _on_engage(self, msg: Bool) -> None:
+        self.engaged = bool(msg.data)
+        if not self.engaged:
+            self.state = "STANDBY_PX4_POSCTL"
 
     def _on_alpha(self, msg: Float32) -> None:
         self.alpha_res = max(0.0, min(1.0, float(msg.data)))
@@ -81,12 +94,23 @@ class SymValROS2PX4Node(Node):
         self.f_out.flush()
         return json.loads(self.f_in.readline())
 
+    def _publish_state(self) -> None:
+        msg = String()
+        msg.data = self.state
+        self.pub_mode.publish(msg)
+
     def _control_cb(self) -> None:
         if self.quad_odom is None or self.load_odom is None:
             return
         if (time.monotonic() - self.last_rx_time) > 0.10:
-            self.get_logger().warn("Telemetry timeout (>100 ms): forcing alpha_res=0.0 safe LQR fallback.")
-            self.alpha_res = 0.0
+            if self.state != "FALLBACK_PX4_POSCTL":
+                self.get_logger().warn(
+                    "Mocap timeout (>100 ms): releasing Offboard back to Pixhawk native Position/Hold controller."
+                )
+            self.state = "FALLBACK_PX4_POSCTL"
+            self.engaged = False
+            self.inited = False
+            self._publish_state()
             return
 
         qp = self.quad_odom.pose.pose.position
@@ -95,6 +119,13 @@ class SymValROS2PX4Node(Node):
         qw = self.quad_odom.twist.twist.angular
         pp = self.load_odom.pose.pose.position
         pv = self.load_odom.twist.twist.linear
+
+        # Keep Pixhawk native Position controller active during takeoff / low altitude / disengage
+        if not self.engaged or qp.z < self.min_engage_z:
+            self.state = "STANDBY_PX4_POSCTL"
+            self.inited = False
+            self._publish_state()
+            return
 
         obs = {
             "quad_pos": [qp.x, qp.y, qp.z],
@@ -114,11 +145,13 @@ class SymValROS2PX4Node(Node):
         if not self.inited:
             self._rpc({"cmd": "reset", "obs": obs})
             self.inited = True
+            self.state = "OFFBOARD_ACTIVE"
         resp = self._rpc({"cmd": "step", "obs": obs})
+        self._publish_state()
 
         now_msg = self.get_clock().now().to_msg()
 
-        # 1) Attitude + Voltage-Compensated Normalized Thrust (NED quaternion ready for PX4)
+        # 1) Attitude + Voltage-Compensated Normalized Thrust (NED quaternion for PX4)
         att = PoseStamped()
         att.header.stamp = now_msg
         att.header.frame_id = "ned"
