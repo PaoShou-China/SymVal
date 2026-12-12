@@ -44,11 +44,19 @@ class RealisticSlungEnv(SlungLoadEnv):
         cable_damping_override: float = 12.0,
         motor_asym_range: Tuple[float, float] = (1.0, 1.0),
         cable_dropout_prob: float = 0.0,
+        downwash_coeff_range: Tuple[float, float] = (0.0, 0.0),
+        motor_tau_down_mult_range: Tuple[float, float] = (1.0, 1.0),
+        delay_jitter_steps: int = 0,
+        obs_vel_lpf_alpha: float = 1.0,
     ):
         af = cfg.get("airframe", {})
         self.hook_offset_m = float(af.get("hook_offset_m", hook_offset_m)) if hook_offset_m == 0.05 and "hook_offset_m" in af else float(hook_offset_m)
         self.action_delay_steps = int(af.get("action_delay_steps", action_delay_steps))
+        self.delay_jitter_steps = int(af.get("delay_jitter_steps", delay_jitter_steps)) if delay_jitter_steps == 0 and "delay_jitter_steps" in af else int(delay_jitter_steps)
         self.motor_tau_range = tuple(af["motor_tau_range_s"]) if (motor_tau_range == (0.025, 0.035) and "motor_tau_range_s" in af) else motor_tau_range
+        self.motor_tau_down_mult_range = tuple(af["motor_tau_down_mult_range"]) if (motor_tau_down_mult_range == (1.0, 1.0) and "motor_tau_down_mult_range" in af) else motor_tau_down_mult_range
+        self.downwash_coeff_range = tuple(af["downwash_coeff_range"]) if (downwash_coeff_range == (0.0, 0.0) and "downwash_coeff_range" in af) else downwash_coeff_range
+        self.obs_vel_lpf_alpha = float(af.get("obs_vel_lpf_alpha", obs_vel_lpf_alpha)) if obs_vel_lpf_alpha == 1.0 and "obs_vel_lpf_alpha" in af else float(obs_vel_lpf_alpha)
         self.thrust_eff_range = thrust_eff_range
         self.wind_speed_max = float(wind_speed_max)
         self.gust_std = float(gust_std)
@@ -68,11 +76,17 @@ class RealisticSlungEnv(SlungLoadEnv):
 
         self.motor_u_phys = torch.zeros((num_envs, 4), device=dev)
         self.motor_tau = torch.full((num_envs,), 0.030, device=dev)
+        self.motor_tau_down = torch.full((num_envs,), 0.030, device=dev)
+        self.downwash_coeff = torch.zeros(num_envs, device=dev)
+        self.env_delay_steps = torch.full((num_envs,), self.action_delay_steps, dtype=torch.long, device=dev)
         self.thrust_eff = torch.ones(num_envs, device=dev)
         self.motor_asym = torch.ones((num_envs, 4), device=dev)
         self._last_qh_obs = torch.tensor([[0.0, 0.0, -1.0]], device=dev).repeat(num_envs, 1)
         self._last_qhd_obs = torch.zeros((num_envs, 3), device=dev)
-        self.act_queue = torch.zeros((num_envs, max(self.action_delay_steps, 1), 3), device=dev)
+        self._vel_q_filt = torch.zeros((num_envs, 3), device=dev)
+        self._qhd_filt = torch.zeros((num_envs, 3), device=dev)
+        max_q_len = max(self.action_delay_steps + self.delay_jitter_steps, 1)
+        self.act_queue = torch.zeros((num_envs, max_q_len, 3), device=dev)
         self.wind_mean = torch.zeros((num_envs, 3), device=dev)
         self.wind_gust = torch.zeros((num_envs, 3), device=dev)
         self.drag_lin_q = torch.tensor(af.get("drag_lin_q", [0.25, 0.25, 0.15]), device=dev, dtype=torch.float32)
@@ -106,6 +120,22 @@ class RealisticSlungEnv(SlungLoadEnv):
         u_tau = torch.rand(self.num_envs, device=self.device, generator=self.generator)
         new_tau = self.motor_tau_range[0] + u_tau * (self.motor_tau_range[1] - self.motor_tau_range[0])
         self.motor_tau = torch.where(m, new_tau, self.motor_tau)
+        u_td = torch.rand(self.num_envs, device=self.device, generator=self.generator)
+        mult_td = self.motor_tau_down_mult_range[0] + u_td * (self.motor_tau_down_mult_range[1] - self.motor_tau_down_mult_range[0])
+        self.motor_tau_down = torch.where(m, new_tau * mult_td, self.motor_tau_down)
+
+        u_dw = torch.rand(self.num_envs, device=self.device, generator=self.generator)
+        new_dw = self.downwash_coeff_range[0] + u_dw * (self.downwash_coeff_range[1] - self.downwash_coeff_range[0])
+        self.downwash_coeff = torch.where(m, new_dw, self.downwash_coeff)
+
+        if self.delay_jitter_steps > 0:
+            jit = torch.randint(0, self.delay_jitter_steps + 1, (self.num_envs,), device=self.device, generator=self.generator)
+            self.env_delay_steps = torch.where(m, self.action_delay_steps + jit, self.env_delay_steps)
+        else:
+            self.env_delay_steps = torch.where(m, torch.full_like(self.env_delay_steps, self.action_delay_steps), self.env_delay_steps)
+
+        self._vel_q_filt = torch.where(m[:, None], torch.zeros_like(self._vel_q_filt), self._vel_q_filt)
+        self._qhd_filt = torch.where(m[:, None], torch.zeros_like(self._qhd_filt), self._qhd_filt)
 
         u_eff = torch.rand(self.num_envs, device=self.device, generator=self.generator)
         new_eff = self.thrust_eff_range[0] + u_eff * (self.thrust_eff_range[1] - self.thrust_eff_range[0])
@@ -167,11 +197,14 @@ class RealisticSlungEnv(SlungLoadEnv):
         r_max = torch.zeros((self.num_envs,), device=self.device)
         L = self.L
         dt_p = self.backend.dt_phys
-        alpha_m = (1.0 - torch.exp(-dt_p / self.motor_tau.clamp_min(1e-4)))[:, None]
+        alpha_up = (1.0 - torch.exp(-dt_p / self.motor_tau.clamp_min(1e-4)))[:, None]
+        alpha_dn = (1.0 - torch.exp(-dt_p / self.motor_tau_down.clamp_min(1e-4)))[:, None]
         eff_sqrt = (self.thrust_eff[:, None] * self.motor_asym).clamp_min(0.5).sqrt()
         wind_cur = self.wind_mean + self.wind_gust
+        has_dw = bool((self.downwash_coeff > 0.0).any().item())
 
         for _ in range(self.backend.substeps):
+            alpha_m = torch.where(u_cmd >= self.motor_u_phys, alpha_up, alpha_dn)
             u_next = self.motor_u_phys + alpha_m * (u_cmd - self.motor_u_phys)
             self.motor_u_phys = torch.where(active[:, None], u_next.clamp(0.0, 1.0), torch.zeros_like(u_next))
             rpm_eff = _MAX_RPM * self.motor_u_phys * eff_sqrt
@@ -206,6 +239,12 @@ class RealisticSlungEnv(SlungLoadEnv):
             F_drag_lin_q = -torch.einsum("bij,bj->bi", R, self.drag_lin_q * vr_q_b)
             F_drag_q = F_drag_lin_q - self.drag_quad_q * vr_q.norm(dim=-1, keepdim=True) * vr_q
             F_drag_p = -self.drag_quad_p * vr_p.norm(dim=-1, keepdim=True) * vr_p
+            if has_dw:
+                # Short-cable rotor downwash on payload: decays radially from rotor disc axis
+                r_xy2 = (pp[:, :2] - pq[:, :2]).square().sum(dim=-1, keepdim=True)
+                t_tot = (self.backend.max_motor_thrust * (self.motor_u_phys.square() * self.thrust_eff[:, None])).sum(dim=-1, keepdim=True)
+                f_dw_mag = self.downwash_coeff[:, None] * t_tot * torch.exp(-r_xy2 / (2.0 * 0.22 * 0.22))
+                F_drag_p = F_drag_p - f_dw_mag * R[:, :, 2]
 
             self.backend.drone.apply_links_external_wrench(force=F_q_cable + F_drag_q, torque=tau_hook_w, links_idx_local=[0])
             self.backend.payload.apply_links_external_wrench(force=F_p_cable + F_drag_p, links_idx_local=[0])
@@ -248,11 +287,17 @@ class RealisticSlungEnv(SlungLoadEnv):
         sn = dict(s)
         sn["drone_pos"] = s["drone_pos"] + 0.005 * torch.randn((N, 3), device=self.device, generator=g)
         sn["drone_vel"] = s["drone_vel"] + 0.020 * torch.randn((N, 3), device=self.device, generator=g)
+        if self.obs_vel_lpf_alpha < 1.0:
+            self._vel_q_filt = self._vel_q_filt + self.obs_vel_lpf_alpha * (sn["drone_vel"] - self._vel_q_filt)
+            sn["drone_vel"] = self._vel_q_filt.clone()
         sn["drone_omega_body"] = s["drone_omega_body"] + 0.020 * torch.randn((N, 3), device=self.device, generator=g)
         qh_n = s["cable_dir"] + 0.008 * torch.randn((N, 3), device=self.device, generator=g)
         qh_n = qh_n / qh_n.norm(dim=-1, keepdim=True).clamp_min(1e-6)
         qhd_raw = s["cable_dir_rate"] + 0.050 * torch.randn((N, 3), device=self.device, generator=g)
         qhd_n = qhd_raw - (qhd_raw * qh_n).sum(dim=-1, keepdim=True) * qh_n
+        if self.obs_vel_lpf_alpha < 1.0:
+            self._qhd_filt = self._qhd_filt + self.obs_vel_lpf_alpha * (qhd_n - self._qhd_filt)
+            qhd_n = self._qhd_filt - (self._qhd_filt * qh_n).sum(dim=-1, keepdim=True) * qh_n
         if self.cable_dropout_prob > 0.0:
             drop = torch.rand(N, device=self.device, generator=g) < self.cable_dropout_prob
             qh_n = torch.where(drop[:, None], self._last_qh_obs, qh_n)
@@ -279,9 +324,14 @@ class RealisticSlungEnv(SlungLoadEnv):
         hi = torch.minimum(self.act_high, self.prev_action + self.act_max_delta)
         a_exec = a_clean.clamp(lo, hi)
 
-        if self.action_delay_steps > 0:
-            a_applied = self.act_queue[:, 0, :].clone()
-            if self.action_delay_steps > 1:
+        if self.action_delay_steps > 0 or self.delay_jitter_steps > 0:
+            q_len = self.act_queue.shape[1]
+            # Per-env index into FIFO queue matching env_delay_steps (0 = newest a_exec)
+            d_idx = (q_len - self.env_delay_steps).clamp(0, q_len - 1)
+            ar_e = torch.arange(self.num_envs, device=self.device)
+            a_from_q = self.act_queue[ar_e, d_idx, :].clone()
+            a_applied = torch.where((self.env_delay_steps > 0)[:, None], a_from_q, a_exec)
+            if q_len > 1:
                 self.act_queue[:, :-1, :] = self.act_queue[:, 1:, :]
             self.act_queue[:, -1, :] = torch.where(active_before[:, None], a_exec, self.act_queue[:, -1, :])
         else:

@@ -85,23 +85,82 @@ def rotmat_to_quat_wxyz(R: np.ndarray) -> np.ndarray:
 
 
 def accel_to_thrust_and_quat(
-    a_des: np.ndarray, yaw_des: float = 0.0, m_nom: float = 1.35, g: float = 9.81
-) -> Tuple[float, np.ndarray]:
-    """Differential-flatness mapping from world desired acceleration to (thrust_N, quat_wxyz)."""
+    a_des: np.ndarray, yaw_des: float = 0.0, m_nom: float = 1.35, g: float = 9.81, max_thrust_N: float = 19.6
+) -> Tuple[float, np.ndarray, np.ndarray]:
+    """Differential-flatness mapping from world desired acceleration to (thrust_N, quat_wxyz, R_des)."""
     F_d = m_nom * np.array([a_des[0], a_des[1], a_des[2] + g], dtype=np.float32)
     F_dz = max(float(F_d[2]), 0.25 * m_nom * g)
     xy_norm = float(np.linalg.norm(F_d[:2]))
     if xy_norm > F_dz:
         F_d[:2] *= F_dz / max(xy_norm, 1e-6)
     F_d[2] = F_dz
-    thrust_N = float(np.clip(np.linalg.norm(F_d), 1.0, 19.6))
+    thrust_N = float(np.clip(np.linalg.norm(F_d), 1.0, max_thrust_N))
     b3d = F_d / max(float(np.linalg.norm(F_d)), 1e-6)
     b1c = np.array([math.cos(yaw_des), math.sin(yaw_des), 0.0], dtype=np.float32)
     b2d = np.cross(b3d, b1c)
     b2d /= max(float(np.linalg.norm(b2d)), 1e-6)
     b1d = np.cross(b2d, b3d)
     R_d = np.stack((b1d, b2d, b3d), axis=-1)
-    return thrust_N, rotmat_to_quat_wxyz(R_d)
+    return thrust_N, rotmat_to_quat_wxyz(R_d), R_d
+
+
+def so3_attitude_to_body_rates(
+    R_cur: np.ndarray, R_des: np.ndarray, kp_att: Tuple[float, float, float] = (6.5, 6.5, 3.0)
+) -> np.ndarray:
+    """Geometric SO(3) attitude-to-body-rate mapping for direct PX4 VehicleRatesSetpoint control."""
+    err_mat = 0.5 * (R_des.T @ R_cur - R_cur.T @ R_des)
+    e_R = np.array([err_mat[2, 1], err_mat[0, 2], err_mat[1, 0]], dtype=np.float32)
+    omega_des = -np.asarray(kp_att, dtype=np.float32) * e_R
+    return np.clip(omega_des, -6.0, 6.0)
+
+
+def battery_voltage_compensated_throttle(
+    thrust_N: float, max_thrust_N: float, v_bat: Optional[float] = None, v_nom: float = 11.4
+) -> float:
+    """Compute normalized collective thrust [0, 1] with live battery voltage-sag feedforward."""
+    u_nom = float(np.clip(thrust_N / max(max_thrust_N, 1e-3), 0.05, 1.0))
+    if v_bat is None or v_bat <= 5.0:
+        return u_nom
+    comp = float(np.clip((v_nom / float(v_bat)) ** 2, 0.85, 1.25))
+    return float(np.clip(u_nom * comp, 0.05, 1.0))
+
+
+def enu_to_ned_vec(v: np.ndarray) -> np.ndarray:
+    """Convert 3D vector from ENU (ROS/Mocap) to NED (PX4)."""
+    return np.array([v[1], v[0], -v[2]], dtype=np.float32)
+
+
+def enu_to_ned_quat_wxyz(q_enu: np.ndarray) -> np.ndarray:
+    """Convert attitude quaternion [w,x,y,z] from ENU-FLU to PX4 NED-FRD."""
+    R_enu = quat_wxyz_to_rotmat(q_enu)
+    P_world = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]], dtype=np.float32)
+    P_body = np.diag([1.0, -1.0, -1.0]).astype(np.float32)
+    R_ned = P_world @ R_enu @ P_body
+    return rotmat_to_quat_wxyz(R_ned)
+
+
+class MocapVelocityFilter:
+    """Causal low-pass differentiator (default ~18 Hz at 50 Hz) to suppress mocap diff noise."""
+
+    def __init__(self, alpha: float = 0.65):
+        self.alpha = float(np.clip(alpha, 0.05, 1.0))
+        self.v_q: Optional[np.ndarray] = None
+        self.v_p: Optional[np.ndarray] = None
+
+    def reset(self) -> None:
+        self.v_q = None
+        self.v_p = None
+
+    def filter_pair(self, vq_raw: np.ndarray, vp_raw: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        if self.alpha >= 1.0:
+            return vq_raw, vp_raw
+        if self.v_q is None:
+            self.v_q = vq_raw.copy()
+            self.v_p = vp_raw.copy()
+        else:
+            self.v_q = self.v_q + self.alpha * (vq_raw - self.v_q)
+            self.v_p = self.v_p + self.alpha * (vp_raw - self.v_p)
+        return self.v_q.copy(), self.v_p.copy()
 
 
 class SymValDeployController:
@@ -115,6 +174,10 @@ class SymValDeployController:
         device: str = "cuda",
         cable_length: float = 1.0,
         seed: int = 0,
+        alpha_res: float = 1.0,
+        v_bat_nom: float = 11.4,
+        vel_lpf_alpha: float = 1.0,
+        use_fp16: bool = False,
     ):
         self.cfg = load_slung_config(cfg_path)
         self.planner_name = planner.lower()
@@ -125,6 +188,13 @@ class SymValDeployController:
         self.lam_V = math.sqrt(self.lam_L)
         self.m_nom = float(self.cfg["quad_mass"]) + float(self.cfg["nominal_payload_mass"])
         self.g = float(self.cfg["gravity"])
+        af = self.cfg.get("airframe", {})
+        self.hook_offset_m = float(af.get("hook_offset_m", 0.05))
+        self.max_thrust_N = 4.0 * float(af.get("max_motor_thrust_N", 5.0)) * 0.98
+        self.alpha_res = float(np.clip(alpha_res, 0.0, 1.0))
+        self.v_bat_nom = float(af.get("v_bat_nom", v_bat_nom))
+        self.vel_filter = MocapVelocityFilter(alpha=vel_lpf_alpha)
+        self.use_fp16 = bool(use_fp16 and self.device.type == "cuda")
 
         self.lqr = NominalLQRFlatnessController(1, self.cfg, device=self.device)
         self.decoder = KnotDecoder(self.cfg, self.device)
@@ -157,8 +227,11 @@ class SymValDeployController:
             )
 
     def _to_state_dict(self, obs: dict) -> Dict[str, torch.Tensor]:
+        vq_np = np.asarray(obs["quad_vel"], dtype=np.float32)
+        vp_np = np.asarray(obs["payload_vel"], dtype=np.float32)
+        vq_np, vp_np = self.vel_filter.filter_pair(vq_np, vp_np)
         pq = torch.tensor(obs["quad_pos"], dtype=torch.float32, device=self.device).view(1, 3)
-        vq = torch.tensor(obs["quad_vel"], dtype=torch.float32, device=self.device).view(1, 3)
+        vq = torch.tensor(vq_np, dtype=torch.float32, device=self.device).view(1, 3)
         q_wxyz = np.asarray(obs["quad_quat"], dtype=np.float32)
         R_np = quat_wxyz_to_rotmat(q_wxyz)
         R = torch.tensor(R_np, dtype=torch.float32, device=self.device).view(1, 3, 3)
@@ -168,10 +241,10 @@ class SymValDeployController:
         omega_b = torch.tensor(omega_b_np, dtype=torch.float32, device=self.device).view(1, 3)
 
         pp = torch.tensor(obs["payload_pos"], dtype=torch.float32, device=self.device).view(1, 3)
-        vp = torch.tensor(obs["payload_vel"], dtype=torch.float32, device=self.device).view(1, 3)
+        vp = torch.tensor(vp_np, dtype=torch.float32, device=self.device).view(1, 3)
 
-        # Match RealisticSlungEnv.get_state_dict() with h = 0.05 m axial under-belly hook
-        r_hook_w = -0.05 * R[:, :, 2]
+        # Match RealisticSlungEnv.get_state_dict() with airframe axial under-belly hook offset
+        r_hook_w = -self.hook_offset_m * R[:, :, 2]
         omega_w_t = torch.tensor(omega_w if obs.get("omega_in_world", True) else (R_np @ omega_w), dtype=torch.float32, device=self.device).view(1, 3)
         p_hook = pq + r_hook_w
         v_hook = vq + torch.linalg.cross(omega_w_t, r_hook_w, dim=-1)
@@ -224,6 +297,7 @@ class SymValDeployController:
     @torch.no_grad()
     def reset(self, obs: dict) -> None:
         self.prev_action.zero_()
+        self.vel_filter.reset()
         sd = self._to_state_dict(obs)
         self.lqr.reset()
         sd_sc = self._froude_scale_state(sd)
@@ -274,23 +348,32 @@ class SymValDeployController:
             delta_a = (R_y2w @ delta_a_yaw[..., None]).squeeze(-1)
             used_res = bool(info["use_res"].item() > 0.5)
 
-        a_des = (a_fb + delta_a).clamp(-8.0, 8.0)
+        alpha_cur = float(np.clip(obs.get("alpha_res", self.alpha_res), 0.0, 1.0))
+        a_des = (a_fb + alpha_cur * delta_a).clamp(-8.0, 8.0)
         self.prev_action.copy_(a_des)
         if self.device.type == "cuda":
             torch.cuda.synchronize()
         lat_ms = (time.perf_counter() - t0) * 1000.0
 
         a_des_np = a_des[0].cpu().numpy()
-        thrust_N, quat_wxyz = accel_to_thrust_and_quat(
-            a_des_np, yaw_des=float(obs.get("yaw_ref", 0.0)), m_nom=self.m_nom, g=self.g
+        thrust_N, quat_wxyz, R_des = accel_to_thrust_and_quat(
+            a_des_np, yaw_des=float(obs.get("yaw_ref", 0.0)), m_nom=self.m_nom, g=self.g, max_thrust_N=self.max_thrust_N
         )
+        R_cur = sd["drone_R"][0].cpu().numpy()
+        body_rates = so3_attitude_to_body_rates(R_cur, R_des)
+        v_bat = obs.get("battery_v", None)
+        thrust_norm = battery_voltage_compensated_throttle(thrust_N, self.max_thrust_N, v_bat=v_bat, v_nom=self.v_bat_nom)
         return {
             "a_des": a_des_np.tolist(),
             "a_fb": a_fb[0].cpu().numpy().tolist(),
-            "delta_a": delta_a[0].cpu().numpy().tolist(),
+            "delta_a": (alpha_cur * delta_a[0].cpu().numpy()).tolist(),
+            "alpha_res": alpha_cur,
             "thrust_N": thrust_N,
+            "thrust_norm": thrust_norm,
             "quat_wxyz": quat_wxyz.tolist(),
-            "used_residual": used_res,
+            "quat_ned_wxyz": enu_to_ned_quat_wxyz(quat_wxyz).tolist(),
+            "body_rates_rad_s": body_rates.tolist(),
+            "used_residual": bool(used_res and alpha_cur > 0.0),
             "latency_ms": lat_ms,
         }
 

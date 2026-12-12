@@ -405,6 +405,10 @@ class CrossAttnSequenceValueNet(nn.Module):
         self.head_s = nn.Sequential(nn.Linear(d_model, d_model), nn.GELU(), nn.Linear(d_model, 4))
         self.head_t = nn.Sequential(nn.Linear(d_model, d_model), nn.GELU(), nn.Linear(d_model, 4))
         self.head_fail = nn.Sequential(nn.Linear(d_model, d_model // 2), nn.GELU(), nn.Linear(d_model // 2, 1))
+        # Cached cost-weight buffers (zero CPU->GPU copies during CUDA Graph / TensorRT capture)
+        self.register_buffer("_cost_q_buf", torch.tensor([2.0, 0.5, 1.2, 0.3], dtype=torch.float32), persistent=False)
+        self.register_buffer("_cost_p_buf", torch.tensor([4.0, 1.5, 2.5, 0.8], dtype=torch.float32), persistent=False)
+        self._cost_buf_synced = False
 
     def encode_history(self, hist: torch.Tensor, pad_mask: torch.Tensor) -> Tuple[list, torch.Tensor]:
         """Encode history ONCE per env and pre-project all cross-attention K/V tensors."""
@@ -440,7 +444,18 @@ class CrossAttnSequenceValueNet(nn.Module):
 
         s_hat = s_norm * self.scaler.s_scale
         t_hat = t_norm * self.scaler.t_scale
-        J_hat = combine_total_cost(s_hat, t_hat, p_fail, c_u, cfg, lambda_terminal_override)
+        if not self._cost_buf_synced and not (s_hat.is_cuda and torch.cuda.is_current_stream_capturing()):
+            self._cost_q_buf.copy_(torch.tensor(cfg["cost"]["q_stage"], device=s_hat.device, dtype=self._cost_q_buf.dtype))
+            self._cost_p_buf.copy_(torch.tensor(cfg["cost"]["p_terminal"], device=s_hat.device, dtype=self._cost_p_buf.dtype))
+            self._cost_buf_synced = True
+        lam_t = float(cfg["cost"]["lambda_terminal"]) if lambda_terminal_override is None else float(lambda_terminal_override)
+        w_fail = float(cfg["cost"]["w_fail"])
+        J_hat = (
+            (s_hat * self._cost_q_buf.to(s_hat.dtype)).sum(dim=-1)
+            + lam_t * (t_hat * self._cost_p_buf.to(t_hat.dtype)).sum(dim=-1)
+            + w_fail * p_fail
+            + c_u
+        )
         return {
             "s_norm": s_norm,
             "t_norm": t_norm,
