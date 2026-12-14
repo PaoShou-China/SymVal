@@ -110,9 +110,15 @@ PYTHONPATH=. python scripts/run_full_5seed_sota.py
 # 1) Run zero-shot Gazebo Harmonic (DART 400 Hz) closed-loop benchmark
 bash deploy/gazebo/run_gazebo_demo.sh
 
-# 2) Or run standalone 50 Hz SymVal server + ROS 2 Humble / PX4 Offboard node
+# 2) Or run standalone 50 Hz SymVal server + ROS 2 Humble / PX4 Offboard node (Pixhawk native Position takeoff/failsafe + geofence/tilt/swing guard)
 PYTHONPATH=. python deploy/symval_runtime.py --serve --port 5555 --planner cem
 source /opt/ros/humble/setup.bash && python3 deploy/ros2_px4_node.py
+
+# 3) Export split ONNX models (1x History Encoder + KV-Cached Critic) for zero-PyTorch onboard ORT/TensorRT deployment (2.38 ms 4-thread CPU)
+PYTHONPATH=. python deploy/export_onnx.py --ckpt runs/f330_full/ckpts/rel_tilt_seed11.pt --cfg configs/airframes/dji_f330_06m.json --out-dir deploy/onnx_models/f330
+
+# 4) Parse real-world mocap/PX4 flight CSV logs directly into paper Table V metrics & Fig. 8 vector plots
+PYTHONPATH=. python deploy/parse_flight_log.py path/to/flight_log.csv --out-dir runs/real_flight_parsed
 ```
 
 ### 5. Training & Deploying on Custom Airframes (7 Validated Presets, RflySim / FlyEval Compatible)

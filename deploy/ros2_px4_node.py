@@ -16,9 +16,37 @@ Flight-test safety state machine:
 from __future__ import annotations
 
 import json
+import math
 import socket
 import time
-from typing import Optional
+from typing import Optional, Tuple
+
+
+def check_flight_envelope_guard(
+    quad_pos: Tuple[float, float, float],
+    quad_quat_wxyz: Tuple[float, float, float, float],
+    payload_pos: Tuple[float, float, float],
+    geofence_xyz: Tuple[Tuple[float, float], Tuple[float, float], Tuple[float, float]],
+    max_tilt_cos: float,
+    max_swing_cos: float,
+) -> Optional[str]:
+    """Return violation reason string if geofence, body tilt, or cable swing exceeds safety bounds."""
+    (xmin, xmax), (ymin, ymax), (zmin, zmax) = geofence_xyz
+    qx, qy, qz = quad_pos
+    if not (xmin <= qx <= xmax and ymin <= qy <= ymax and zmin <= qz <= zmax):
+        return f"geofence_violation pos=({qx:.2f},{qy:.2f},{qz:.2f})"
+    w, x, y, z = quad_quat_wxyz
+    # Body +z axis z-component in world frame: R_33 = 1 - 2*(x^2 + y^2)
+    cos_tilt = 1.0 - 2.0 * (x * x + y * y)
+    if cos_tilt < max_tilt_cos:
+        return f"tilt_guard cos_tilt={cos_tilt:.3f}"
+    dx, dy, dz = payload_pos[0] - qx, payload_pos[1] - qy, payload_pos[2] - qz
+    dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if dist > 0.15:
+        cos_swing = -dz / dist  # 1.0 when hanging straight down
+        if cos_swing < max_swing_cos:
+            return f"swing_guard cos_swing={cos_swing:.3f}"
+    return None
 
 try:
     import rclpy
@@ -27,15 +55,23 @@ try:
     from rclpy.node import Node
     from rclpy.qos import QoSProfile, ReliabilityPolicy
     from std_msgs.msg import Bool, Float32, String
-except ImportError as exc:
-    raise SystemExit(
-        "ROS 2 Humble (rclpy) is required to run ros2_px4_node.py. "
-        "Source /opt/ros/humble/setup.bash first."
-    ) from exc
+    _HAS_RCLPY = True
+except ImportError:
+    _HAS_RCLPY = False
+    Node = object  # type: ignore[assignment,misc]
 
 
 class SymValROS2PX4Node(Node):
-    def __init__(self, host: str = "127.0.0.1", port: int = 5555, hover_z: float = 1.0, min_engage_z: float = 0.6):
+    def __init__(
+        self,
+        host: str = "127.0.0.1",
+        port: int = 5555,
+        hover_z: float = 1.0,
+        min_engage_z: float = 0.6,
+        geofence_xyz: tuple = ((-2.8, 2.8), (-2.8, 2.8), (0.35, 3.2)),
+        max_tilt_deg: float = 55.0,
+        max_swing_deg: float = 55.0,
+    ):
         super().__init__("symval_px4_offboard")
         qos = QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.quad_odom: Optional[Odometry] = None
@@ -43,6 +79,9 @@ class SymValROS2PX4Node(Node):
         self.last_rx_time: float = 0.0
         self.hover_z = float(hover_z)
         self.min_engage_z = float(min_engage_z)
+        self.geofence_xyz = geofence_xyz
+        self.max_tilt_cos = float(math.cos(math.radians(max_tilt_deg)))
+        self.max_swing_cos = float(math.cos(math.radians(max_swing_deg)))
         self.engaged: bool = False          # Takeoff stays in Pixhawk native Position mode!
         self.alpha_res: float = 0.0         # Smooth RC-knob residual ramp-in [0.0 -> 1.0]
         self.battery_v: Optional[float] = None
@@ -123,6 +162,23 @@ class SymValROS2PX4Node(Node):
         # Keep Pixhawk native Position controller active during takeoff / low altitude / disengage
         if not self.engaged or qp.z < self.min_engage_z:
             self.state = "STANDBY_PX4_POSCTL"
+            self.inited = False
+            self._publish_state()
+            return
+
+        # Hard indoor geofence + tilt + cable-swing safety guard -> fallback to Pixhawk Position
+        violation = check_flight_envelope_guard(
+            (qp.x, qp.y, qp.z),
+            (qq.w, qq.x, qq.y, qq.z),
+            (pp.x, pp.y, pp.z),
+            self.geofence_xyz,
+            self.max_tilt_cos,
+            self.max_swing_cos,
+        )
+        if violation is not None:
+            self.get_logger().warn(f"Safety guard triggered ({violation}): falling back to Pixhawk Position/Hold.")
+            self.state = "FALLBACK_PX4_POSCTL"
+            self.engaged = False
             self.inited = False
             self._publish_state()
             return

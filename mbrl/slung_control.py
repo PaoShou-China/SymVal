@@ -76,6 +76,34 @@ def compute_step_components(
     return torch.stack((e_pos, e_vel, e_sw, e_swv), dim=-1)
 
 
+def compute_step_cost(
+    state: Dict[str, torch.Tensor],
+    p_ref: torch.Tensor,
+    v_ref: torch.Tensor,
+    cfg: dict,
+) -> torch.Tensor:
+    """Convenience wrapper returning per-step [..., 4] error components from a state dict."""
+    return compute_step_components(
+        state["payload_pos"],
+        state["payload_vel"],
+        state["swing_angle"],
+        state["swing_vel"],
+        p_ref,
+        v_ref,
+        cfg,
+    )
+
+
+def compute_terminal_cost(
+    state: Dict[str, torch.Tensor],
+    p_ref: torch.Tensor,
+    v_ref: torch.Tensor,
+    cfg: dict,
+) -> torch.Tensor:
+    """Convenience wrapper returning terminal [..., 4] error components from a state dict."""
+    return compute_step_cost(state, p_ref, v_ref, cfg)
+
+
 def compute_action_cost(U: torch.Tensor, prev_action: torch.Tensor, cfg: dict) -> torch.Tensor:
     """Exact analytical action magnitude + rate cost C_u(U), shape [...]."""
     w_a = float(cfg["cost"]["w_action"])

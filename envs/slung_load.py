@@ -32,11 +32,28 @@ def load_slung_config(path: Optional[str | Path] = None) -> dict:
 
 
 def slung_reference(
-    t: torch.Tensor, task_id: torch.Tensor | int, cfg: dict
+    t: torch.Tensor | float,
+    task_id: torch.Tensor | int,
+    cfg: dict,
+    batch_size: Optional[int] = None,
+    device: Optional[torch.device | str] = None,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Smooth finite-horizon payload reference (p_ref, v_ref, a_ref) with post-arrival hold."""
-    t = torch.as_tensor(t, dtype=torch.float32)
+    if batch_size is not None:
+        dev = torch.device(device) if device is not None else torch.device("cpu")
+        if isinstance(t, torch.Tensor):
+            t = t.to(device=dev, dtype=torch.float32)
+            if t.ndim == 0:
+                t = t.expand(int(batch_size)).clone()
+        else:
+            t = torch.full((int(batch_size),), float(t), device=dev, dtype=torch.float32)
+    else:
+        t = torch.as_tensor(t, dtype=torch.float32)
+        if device is not None:
+            t = t.to(device)
     device = t.device
+    if isinstance(task_id, str):
+        task_id = 0 if task_id == "straight" else 1
     if isinstance(task_id, int):
         tid = torch.full_like(t, task_id, dtype=torch.long)
     else:
@@ -419,6 +436,7 @@ class SlungLoadEnv:
                 "arrived": self.arrived.clone(),
                 "arrival_step": self.arrival_step.clone(),
                 "settled": self.settled.clone(),
+            "success": self.settled.clone(),
                 "settle_step": self.settle_step.clone(),
                 "slack_consec": self.slack_consec.clone(),
                 "slack_total": self.slack_total.clone(),
@@ -682,6 +700,7 @@ class SlungLoadEnv:
             "failed": self.failed.clone(),
             "timeout": timeout,
             "settled": self.settled.clone(),
+            "success": self.settled.clone(),
             "arrived": self.arrived.clone(),
             "arrival_step": self.arrival_step.clone(),
             "settle_step": self.settle_step.clone(),

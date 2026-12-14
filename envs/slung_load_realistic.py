@@ -164,11 +164,15 @@ class RealisticSlungEnv(SlungLoadEnv):
             {
                 "motor_u_phys": self.motor_u_phys.clone(),
                 "motor_tau": self.motor_tau.clone(),
+                "motor_tau_down": self.motor_tau_down.clone(),
+                "env_delay_steps": self.env_delay_steps.clone(),
                 "thrust_eff": self.thrust_eff.clone(),
                 "motor_asym": self.motor_asym.clone(),
                 "act_queue": self.act_queue.clone(),
                 "wind_mean": self.wind_mean.clone(),
                 "wind_gust": self.wind_gust.clone(),
+                "_vel_q_filt": self._vel_q_filt.clone(),
+                "_qhd_filt": self._qhd_filt.clone(),
             }
         )
         return st
@@ -177,12 +181,20 @@ class RealisticSlungEnv(SlungLoadEnv):
         super().set_full_state(state)
         self.motor_u_phys = state["motor_u_phys"].clone()
         self.motor_tau = state["motor_tau"].clone()
+        if "motor_tau_down" in state:
+            self.motor_tau_down = state["motor_tau_down"].clone()
+        if "env_delay_steps" in state:
+            self.env_delay_steps = state["env_delay_steps"].clone()
         self.thrust_eff = state["thrust_eff"].clone()
         if "motor_asym" in state:
             self.motor_asym = state["motor_asym"].clone()
         self.act_queue = state["act_queue"].clone()
         self.wind_mean = state["wind_mean"].clone()
         self.wind_gust = state["wind_gust"].clone()
+        if "_vel_q_filt" in state:
+            self._vel_q_filt = state["_vel_q_filt"].clone()
+        if "_qhd_filt" in state:
+            self._qhd_filt = state["_qhd_filt"].clone()
 
     def _step_realistic_substeps(self, u_cmd: torch.Tensor, active: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         t_min = torch.full((self.num_envs,), 1e9, device=self.device)
@@ -425,6 +437,7 @@ class RealisticSlungEnv(SlungLoadEnv):
             "failed": self.failed.clone(),
             "timeout": timeout,
             "settled": self.settled.clone(),
+            "success": self.settled.clone(),
             "arrived": self.arrived.clone(),
             "arrival_step": self.arrival_step.clone(),
             "settle_step": self.settle_step.clone(),
@@ -481,7 +494,8 @@ def attach_fixed_yaw(env_obj: SlungLoadEnv, yaw_rad: float) -> None:
         F_d = torch.cat((F_xy * scale, F_dz[:, None]), dim=-1)
 
         b3 = R[:, :, 2]
-        T_d = (F_d * b3).sum(dim=-1).clamp(1.0, 19.6)
+        max_mt = float(getattr(env_obj, "max_motor_thrust", _MAX_MOTOR_THRUST))
+        T_d = (F_d * b3).sum(dim=-1).clamp(1.0, 4.0 * max_mt)
         b3d = F_d / F_d.norm(dim=-1, keepdim=True).clamp_min(1e-6)
         b1c = torch.zeros_like(b3d)
         b1c[:, 0] = cy
@@ -493,13 +507,13 @@ def attach_fixed_yaw(env_obj: SlungLoadEnv, yaw_rad: float) -> None:
 
         err_mat = 0.5 * (R_d.transpose(-1, -2) @ R - R.transpose(-1, -2) @ R_d)
         e_R = torch.stack((err_mat[:, 2, 1], err_mat[:, 0, 2], err_mat[:, 1, 0]), dim=-1)
-        kR = torch.tensor([1.8, 1.8, 0.5], device=env_obj.device)
-        kW = torch.tensor([0.32, 0.32, 0.14], device=env_obj.device)
+        kR = getattr(env_obj, "att_kR", torch.tensor([1.8, 1.8, 0.5], device=env_obj.device))
+        kW = getattr(env_obj, "att_kW", torch.tensor([0.32, 0.32, 0.14], device=env_obj.device))
         tau_d = -kR * e_R - kW * omega_b + torch.linalg.cross(omega_b, env_obj.backend.inertia * omega_b, dim=-1)
         wrench = torch.cat((T_d[:, None], tau_d), dim=-1)
         f_motor = (env_obj.backend.B_inv @ wrench[..., None]).squeeze(-1)
-        sat_flag = ((f_motor <= 0.02) | (f_motor >= _MAX_MOTOR_THRUST - 0.02)).float().mean(dim=-1)
-        u_raw = (f_motor.clamp(0.0, _MAX_MOTOR_THRUST) / _MAX_MOTOR_THRUST).sqrt()
+        sat_flag = ((f_motor <= 0.02) | (f_motor >= max_mt - 0.02)).float().mean(dim=-1)
+        u_raw = (f_motor.clamp(0.0, max_mt) / max_mt).sqrt()
         lo = (env_obj.motors - env_obj.motor_max_delta).clamp(0.0, 1.0)
         hi = (env_obj.motors + env_obj.motor_max_delta).clamp(0.0, 1.0)
         return u_raw.clamp(lo, hi), sat_flag

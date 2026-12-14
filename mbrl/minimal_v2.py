@@ -91,6 +91,7 @@ class ObsV2Tracker:
         self.yaw_aligned = bool(yaw_aligned)
         self.v_prev = torch.zeros((self.num_envs, 3), device=self.device, dtype=torch.float32)
         self.acc_filt = torch.zeros((self.num_envs, 3), device=self.device, dtype=torch.float32)
+        self._need_init = True
 
     def _pack(self, s: Dict[str, torch.Tensor], acc_res_world: torch.Tensor) -> torch.Tensor:
         N = s["drone_pos"].shape[0]
@@ -136,7 +137,12 @@ class ObsV2Tracker:
             dim=-1,
         )
 
-    def reset(self, s: Dict[str, torch.Tensor], mask: Optional[torch.Tensor] = None) -> torch.Tensor:
+    def reset(self, s: Optional[Dict[str, torch.Tensor]] = None, mask: Optional[torch.Tensor] = None) -> Optional[torch.Tensor]:
+        if s is None:
+            self.v_prev.zero_()
+            self.acc_filt.zero_()
+            self._need_init = True
+            return None
         vq = s["drone_vel"]
         if mask is None:
             self.v_prev = vq.clone()
@@ -145,7 +151,29 @@ class ObsV2Tracker:
             m = mask.to(self.device)
             self.v_prev = torch.where(m[:, None], vq, self.v_prev)
             self.acc_filt = torch.where(m[:, None], torch.zeros_like(self.acc_filt), self.acc_filt)
+        self._need_init = False
         return self._pack(s, torch.zeros_like(vq))
+
+    def compute(
+        self,
+        s: Dict[str, torch.Tensor],
+        p_ref: torch.Tensor,
+        v_ref: torch.Tensor,
+        a_ref: torch.Tensor,
+        prev_action: torch.Tensor,
+    ) -> torch.Tensor:
+        sd = dict(s)
+        sd["p_ref"] = p_ref
+        sd["v_ref"] = v_ref
+        sd["a_ref"] = a_ref
+        sd["prev_action"] = prev_action
+        if "payload_pos_obs" not in sd:
+            sd["payload_pos_obs"] = sd["payload_pos"]
+        if "payload_vel_obs" not in sd:
+            sd["payload_vel_obs"] = sd["payload_vel"]
+        if self._need_init:
+            return self.reset(sd)
+        return self.step_obs(sd)
 
     def step_obs(self, s: Dict[str, torch.Tensor], executed: Optional[torch.Tensor] = None) -> torch.Tensor:
         vq = s["drone_vel"]
@@ -674,6 +702,24 @@ class Geometric3DIController:
             self.e_i = torch.where(mask.to(self.device)[:, None], torch.zeros_like(self.e_i), self.e_i)
 
     @torch.no_grad()
+    def compute(
+        self,
+        state: Dict[str, torch.Tensor],
+        p_ref: torch.Tensor,
+        v_ref: torch.Tensor,
+        a_ref: torch.Tensor,
+    ) -> torch.Tensor:
+        sd = dict(state)
+        sd["p_ref"] = p_ref
+        sd["v_ref"] = v_ref
+        sd["a_ref"] = a_ref
+        if "payload_pos_obs" not in sd:
+            sd["payload_pos_obs"] = sd["payload_pos"]
+        if "prev_action" not in sd:
+            sd["prev_action"] = torch.zeros_like(sd["drone_pos"])
+        return self.act(sd)
+
+    @torch.no_grad()
     def act(self, state: Dict[str, torch.Tensor]) -> torch.Tensor:
         pq = state["drone_pos"]
         vq = state["drone_vel"]
@@ -733,6 +779,24 @@ class FlatnessGeometric3DIController(Geometric3DIController):
             m = mask.to(self.device)
             self.prev_a_ref = torch.where(m[:, None], torch.zeros_like(self.prev_a_ref), self.prev_a_ref)
             self.has_prev = torch.where(m, torch.zeros_like(self.has_prev), self.has_prev)
+
+    @torch.no_grad()
+    def compute(
+        self,
+        state: Dict[str, torch.Tensor],
+        p_ref: torch.Tensor,
+        v_ref: torch.Tensor,
+        a_ref: torch.Tensor,
+    ) -> torch.Tensor:
+        sd = dict(state)
+        sd["p_ref"] = p_ref
+        sd["v_ref"] = v_ref
+        sd["a_ref"] = a_ref
+        if "payload_pos_obs" not in sd:
+            sd["payload_pos_obs"] = sd["payload_pos"]
+        if "prev_action" not in sd:
+            sd["prev_action"] = torch.zeros_like(sd["drone_pos"])
+        return self.act(sd)
 
     @torch.no_grad()
     def act(self, state: Dict[str, torch.Tensor]) -> torch.Tensor:
@@ -893,6 +957,24 @@ class NominalLQRFlatnessController:
             self.a_hat = torch.where(m[:, None], torch.zeros_like(self.a_hat), self.a_hat)
             self.prev_a_ref = torch.where(m[:, None], torch.zeros_like(self.prev_a_ref), self.prev_a_ref)
             self.has_prev = torch.where(m, torch.zeros_like(self.has_prev), self.has_prev)
+
+    @torch.no_grad()
+    def compute(
+        self,
+        state: Dict[str, torch.Tensor],
+        p_ref: torch.Tensor,
+        v_ref: torch.Tensor,
+        a_ref: torch.Tensor,
+    ) -> torch.Tensor:
+        sd = dict(state)
+        sd["p_ref"] = p_ref
+        sd["v_ref"] = v_ref
+        sd["a_ref"] = a_ref
+        if "payload_pos_obs" not in sd:
+            sd["payload_pos_obs"] = sd["payload_pos"]
+        if "prev_action" not in sd:
+            sd["prev_action"] = torch.zeros_like(sd["drone_pos"])
+        return self.act(sd)
 
     @torch.no_grad()
     def act(self, state: Dict[str, torch.Tensor]) -> torch.Tensor:
