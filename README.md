@@ -69,21 +69,23 @@ bash deploy/gazebo/run_gazebo_demo.sh
 
 ## Minimal Real-World Flight Plan (F330 + Indoor Mocap, ~Half-Day)
 
-Designed to validate the paper's core claims with **minimal flight workload (~15–18 total flights)**—no retuning between trials.
+Designed for **clean baseline comparisons without heavy hardware ablations** (~24 flights total, zero retuning). All 8-loss, $D_4$, horizon, and knot ablations remain in 5-seed simulation; hardware focuses strictly on comparing **3 controllers**—**`LQR–Flat`** (nominal baseline), **`L1–LQR`** (classical adaptive), and **`SymVal`** (ours)—switched via a single CLI flag.
 
 ### 1. Pre-Flight Checklist (Bench, 15 min)
 - **Hardware**: F330 X-quad (`~0.85 kg`), `L = 0.60 m` cable, `h = 4 cm` under-belly hook, Pixhawk (400 Hz inner loop), 200 Hz OptiTrack/Vicon markers on both quadrotor and payload.
 - **Safety**: Takeoff & landing always in **Pixhawk native Position mode**; switch to ROS 2 Offboard (`deploy/ros2_px4_node.py`, 50 Hz split-ONNX) only after stable hover. Built-in `100 ms` watchdog + geofence/tilt/swing guard auto-reverts to Pixhawk Hold.
 - **Latency benchmark (no flying)**: Run `deploy/onnx_runtime.py` for 1,000 steps on the onboard computer to log p50/p95 CPU latency.
 
-### 2. Core Flight Matrix (3 Tests Only, `N = 3` Trials Each)
+### 2. Core Comparative Flight Matrix (3 Tests Only, `N = 3` Trials / Controller)
 
-| # | Flight Test | Payload / Setup | Controllers | Flights | What It Proves (for Fig. 7) |
+| # | Flight Test | Payload / Setup | Compared Controllers | Flights | What It Proves (for Fig. 7) |
 |---|---|---|---|---:|---|
-| **1** | **180° Reversal (Hero)** | Heavy unseen (`~0.40–0.45 kg`), `L = 0.60 m` | `LQR–Flat` vs. `SymVal` | **6** | Fixed-camera strobe photo + mocap `\|e_p(t)\|`, `θ(t)` return-swing reduction |
-| **2** | **Blind Payload Swap** | Light (`~0.15 kg`) & Heavy (`~0.45 kg`), straight `3 m` | `SymVal` (frozen) + `LQR–Flat` (heavy) | **6** | Zero-retuning unknown-mass generalization |
-| **3** | **Hover + Fan Gust** | `~0.35–0.45 kg`, box fan (`~2.5–3.0 m/s` lateral) | `LQR–Flat` vs. `SymVal` | **4–6** | Peak lateral excursion `\|e_y\|` & swing damping under wind |
-| *(Opt.)* | *Cable Swap* | *Swap to `L = 0.90 m`, straight `3 m`* | *`SymVal` (Raw, zero retrain)* | *2–3* | *Zero-retraining cable-length transfer (only if time permits)* |
+| **1** | **180° Reversal (Hero)** | Heavy unseen (`~0.40–0.45 kg`), `L = 0.60 m` | `LQR–Flat` vs. `L1–LQR` vs. **`SymVal`** *(opt. `Hist-TF`)* | **9** *(+3)* | Fixed-camera strobe photo + mocap `\|e_p(t)\|`, `θ(t)` return-swing reduction |
+| **2** | **Blind Payload Swap** | Light (`~0.15 kg`) & Heavy (`~0.45 kg`), straight `3 m` | `LQR–Flat` vs. `L1–LQR` vs. **`SymVal`** (frozen) | **9** | Zero-retuning unknown-mass generalization across light & heavy loads |
+| **3** | **Hover + Fan Gust** | `~0.35–0.45 kg`, box fan (`~2.5–3.0 m/s` lateral) | `LQR–Flat` vs. `L1–LQR` vs. **`SymVal`** | **6–9** | Peak lateral excursion `\|e_y\|` & swing damping under wind |
+| *(Opt.)* | *Cable Swap* | *Swap to `L = 0.90 m`, straight `3 m`* | *`LQR(L)` vs. **`SymVal`** (Raw, zero retrain)* | *4* | *Zero-retraining cable-length transfer (only if time permits)* |
+
+> **What we skip on hardware**: No loss/D4/TILT/horizon/knot ablations and no online rollout-MPC flights (already covered by 5-seed simulation).
 
 ### 3. One-Command Log Parsing
 ```bash
