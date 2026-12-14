@@ -374,9 +374,9 @@
   <!-- HERO -->
   <header class="hero">
     <div class="container">
-      <div class="venue-badge">IEEE/RSJ IROS 2026 Submission</div>
+      <div class="venue-badge">Rollout-Free Predictive Control · DJI F330 Slung-Load Benchmark</div>
       <h1 class="paper-title">SymVal: Learning Closed-Loop Cost Differences for Quadrotor Transport with Unknown Payload Mass</h1>
-      <div class="authors">Anonymous Authors · Rollout-Free 50 Hz Predictive Control</div>
+      <div class="authors">50 Hz Rollout-Free Predictive Control for Agile Aerial Transport</div>
 
       <div class="btn-row">
         <a class="btn btn-primary" href="https://github.com/PaoShou-China/SymVal" target="_blank" rel="noopener">
@@ -384,8 +384,8 @@
           GitHub Code
         </a>
         <a class="btn" href="https://github.com/PaoShou-China/SymVal/tree/main/runs/exp_133716" target="_blank" rel="noopener">5-Seed Data</a>
+        <a class="btn" href="#method">Method</a>
         <a class="btn" href="#results">Results</a>
-        <a class="btn" href="#bibtex">BibTeX</a>
       </div>
 
       <div class="kpi-grid">
@@ -656,26 +656,6 @@
     </div>
   </section>
 
-  <!-- BIBTEX -->
-  <section id="bibtex">
-    <div class="container">
-      <div class="sec-head">
-        <h2 class="sec-title">BibTeX</h2>
-      </div>
-      <div class="bib-box">
-        <button class="copy-btn" id="copy-bib">Copy</button>
-<pre id="bib-text">@inproceedings{symval2026iros,
-  title     = {SymVal: Learning Closed-Loop Cost Differences for Quadrotor
-               Transport with Unknown Payload Mass},
-  author    = {Anonymous Authors},
-  booktitle = {IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
-  year      = {2026},
-  note      = {Under review. Code: https://github.com/PaoShou-China/SymVal}
-}</pre>
-      </div>
-    </div>
-  </section>
-
   <footer>
     <div class="container">
       SymVal · Code, 5-seed JSON logs, and F330 ROS 2 / PX4 deployment stack on
@@ -698,18 +678,6 @@
       });
     });
     lb.addEventListener("click", () => lb.classList.remove("open"));
-
-    // Copy BibTeX
-    const copyBtn = document.getElementById("copy-bib");
-    copyBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(document.getElementById("bib-text").innerText);
-        copyBtn.textContent = "Copied!";
-        setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
-      } catch {
-        copyBtn.textContent = "Select & Copy";
-      }
-    });
   </script>
 </body>
 </html>
