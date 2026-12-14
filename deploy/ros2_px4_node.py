@@ -196,7 +196,7 @@ class SymValROS2PX4Node(Node):
             "quad_vel": [qv.x, qv.y, qv.z],
             "quad_quat": [qq.w, qq.x, qq.y, qq.z],
             "quad_omega": [qw.x, qw.y, qw.z],
-            "omega_in_world": True,
+            "omega_in_world": False,  # PX4 / MAVROS odometry angular velocity is already in body frame
             "payload_pos": [pp.x, pp.y, pp.z],
             "payload_vel": [pv.x, pv.y, pv.z],
             "p_ref": p_ref,
