@@ -1,5 +1,8 @@
 # SymVal: Learning Closed-Loop Cost Differences for Quadrotor Transport with Unknown Payload Mass
 
+[![Project Page](https://img.shields.io/badge/Project_Page-GitHub_Pages-1e3a8a?style=flat-square)](https://paoshou-china.github.io/SymVal/)
+[![Code](https://img.shields.io/badge/Code-50Hz_ROS2_&_ONNX-334155?style=flat-square)](https://github.com/PaoShou-China/SymVal)
+
 Code, verification suite, deployment tools, and complete 5-seed simulation results for **SymVal**, a rollout-free predictive controller for agile quadrotor slung-load transport under unknown payload mass, actuator lag, unilateral cable tension, and wind gusts.
 
 ---

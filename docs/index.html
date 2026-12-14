@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SymVal: Rollout-Free Predictive Control for Quadrotor Slung-Load Transport</title>
+  <meta name="description" content="SymVal: Learning Closed-Loop Cost Differences for Quadrotor Transport with Unknown Payload Mass. 50 Hz rollout-free predictive control." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #1e3a8a;
+      --navy-dark: #172554;
+      --navy-soft: #eff6ff;
+      --ink: #0f172a;
+      --slate: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --surface: #f8fafc;
+      --bg: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .narrow {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    /* Hero */
+    header.hero {
+      padding: 56px 0 36px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+    }
+
+    .venue-badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: var(--navy-soft);
+      color: var(--navy);
+      border: 1px solid #bfdbfe;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 18px;
+    }
+
+    h1.paper-title {
+      font-family: "Source Serif 4", Georgia, serif;
+      font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+      font-weight: 700;
+      line-height: 1.22;
+      color: var(--ink);
+      max-width: 880px;
+      margin: 0 auto 16px;
+      letter-spacing: -0.01em;
+    }
+
+    .authors {
+      font-size: 1.05rem;
+      color: var(--slate);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .affiliations {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.16s ease;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .btn:hover {
+      border-color: var(--navy);
+      color: var(--navy);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(30, 58, 138, 0.08);
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .btn-primary:hover {
+      background: var(--navy-dark);
+      color: #ffffff;
+      border-color: var(--navy-dark);
+    }
+
+    .btn svg { width: 16px; height: 16px; fill: currentColor; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .kpi-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .kpi-val {
+      font-size: 1.38rem;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* Sections */
+    section {
+      padding: 46px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    section:last-of-type { border-bottom: none; }
+
+    section.alt { background: var(--surface); }
+
+    h2.sec-title {
+      font-family: "Source Serif 4", Georgia, serif;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    p.lead {
+      font-size: 1.0rem;
+      color: var(--slate);
+      text-align: justify;
+    }
+
+    /* Figures */
+    figure {
+      margin: 0;
+    }
+
+    .fig-frame {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .fig-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+
+    figcaption {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.55;
+      text-align: left;
+    }
+
+    figcaption strong { color: var(--slate); }
+
+    /* Method 4-step cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .method-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    .method-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--navy-soft);
+      color: var(--navy);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-right: 8px;
+    }
+
+    .method-card h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+    }
+
+    .method-card p {
+      font-size: 0.89rem;
+      color: var(--slate);
+      line-height: 1.55;
+    }
+
+    /* Tabs for Experiments */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--slate);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { border-color: var(--navy); color: var(--navy); }
+
+    .tab-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 10px 14px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    thead th {
+      background: var(--surface);
+      color: var(--slate);
+      font-weight: 600;
+      font-size: 0.82rem;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    tr.highlight td {
+      background: var(--navy-soft);
+      font-weight: 600;
+      color: var(--navy-dark);
+    }
+
+    .table-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: -10px 0 22px;
+    }
+
+    /* Hardware 2-col */
+    .hw-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .hw-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hw-list li {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 0.89rem;
+      color: var(--slate);
+    }
+
+    .hw-list strong { color: var(--ink); display: block; margin-bottom: 3px; }
+
+    /* Code / BibTeX */
+    .bib-box {
+      position: relative;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 18px 20px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { background: #334155; }
+
+    footer {
+      padding: 28px 0 36px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    footer a { color: var(--navy); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 760px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .card-grid, .hw-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="container">
+      <div class="venue-badge">IEEE/RSJ IROS 2026 Submission · Rollout-Free Predictive Control</div>
+      <h1 class="paper-title">SymVal: Learning Closed-Loop Cost Differences for Quadrotor Transport with Unknown Payload Mass</h1>
+      <div class="authors">Anonymous Authors</div>
+      <div class="affiliations">Under Double-Blind Review · DJI F330 Slung-Load Benchmark &amp; 50 Hz Deployment Suite</div>
+
+      <div class="btn-row">
+        <a class="btn btn-primary" href="https://github.com/PaoShou-China/SymVal" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          Code &amp; Checkpoints
+        </a>
+        <a class="btn" href="https://github.com/PaoShou-China/SymVal/tree/main/runs/exp_133716" target="_blank" rel="noopener">
+          5-Seed Logs (JSON)
+        </a>
+        <a class="btn" href="#results">
+          5-Seed Results
+        </a>
+        <a class="btn" href="#deployment">
+          F330 Hardware Stack
+        </a>
+        <a class="btn" href="#bibtex">
+          BibTeX
+        </a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-val">98.6 ± 0.7%</div>
+          <div class="kpi-label">10-Task OOD Success<br/>(5 seeds, +40.0 pp vs. LQR)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">2.38 ms</div>
+          <div class="kpi-label">66-Eval Split-ONNX CPU<br/>(50 Hz / 20 ms budget)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">94.1% vs 52.0%</div>
+          <div class="kpi-label">vs. Nominal Rollout-MPC<br/>(3 Whip tasks, 0% deadline miss)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">10× Lower</div>
+          <div class="kpi-label">D4 Symmetry Error<br/>(185.7 → 18.8)</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- TEASER -->
+  <section>
+    <div class="container">
+      <figure>
+        <div class="fig-frame">
+          <img src="assets/fig_teaser.png" alt="SymVal agile slung-load reversal under unknown heavy payload and wind gusts" />
+        </div>
+        <figcaption>
+          <strong>Fig. 1 — Agile Slung-Load Reversal Under Unknown Heavy Payload (m<sub>p</sub> = 0.52 kg) and Wind Gusts.</strong>
+          Fixed-camera Genesis stroboscopic visualization on the 180° Whip U-Turn. Without online physics rollouts or explicit mass estimation, <strong>SymVal</strong> anticipates cable inertia during braking and cuts reverse overshoot by 52% compared to the nominal CARE LQR–Flatness baseline.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ABSTRACT -->
+  <section class="alt">
+    <div class="container narrow">
+      <h2 class="sec-title">Abstract</h2>
+      <p class="lead">
+        Agile quadrotor slung-load transport under unknown payload mass, actuator lag, unilateral cable tension, and wind gusts poses a coupled predictive-control challenge: sampling-based Model Predictive Control (MPC) must roll out nonlinear hybrid dynamics across dozens of candidate action sequences within a 20 ms control cycle, yet model mismatch systematically misranks candidates and breaks real-time budgets. We present <strong>SymVal</strong>, a rollout-free predictive controller that evaluates complete residual acceleration sequences directly atop a nominal CARE LQR–Flatness feedback baseline. A two-layer Transformer encodes a yaw-aligned proprioceptive history window <em>once per step</em> into a shared (K, V) cache, which a cross-attention critic reuses to score 66 spline-parameterized candidate sequences in parallel (2.47 ms on GPU / 2.38 ms via 4-thread split-ONNX on CPU). Trained on matched-origin closed-loop Genesis branches with physical cost decomposition and signed relative-cost supervision, SymVal eliminates shared history-dependent baseline bias while preserving the cost scale required by MPPI and CEM search. Across 5-seed out-of-distribution F330 benchmarks (10 maneuvers, unseen light/heavy payloads, wind gusts, and unseen cable lengths), SymVal achieves <strong>98.6 ± 0.7%</strong> success—outperforming nominal LQR–Flatness (+40.0 pp), DR-PPO (+24.5 pp), L1-LQR (+48.8 pp), reactive Transformers (+18.5 pp), and online rollout-MPC baselines—while maintaining zero deadline misses at 50 Hz.
+      </p>
+    </div>
+  </section>
+
+  <!-- METHOD -->
+  <section id="method">
+    <div class="container">
+      <h2 class="sec-title">Method: Rollout-Free Sequence Value Control</h2>
+      <figure>
+        <div class="fig-frame">
+          <img src="assets/fig_arch.png" alt="SymVal online control and offline closed-loop supervision architecture" />
+        </div>
+        <figcaption>
+          <strong>Fig. 2 — SymVal Architecture.</strong> (a) At 50 Hz, the History Encoder runs once per step to produce a shared (K, V) cache; the Sequence Value Critic scores 32 coarse + 32 refined + 2 re-scored residual sequences in parallel atop the nominal CARE LQR–Flatness baseline. (b) Offline, matched-origin closed-loop Genesis branches supervise decomposed physical costs and signed pairwise cost differences with D4 symmetry augmentation and Rel-KL-TILT origin reweighting.
+        </figcaption>
+      </figure>
+
+      <div class="card-grid">
+        <div class="method-card">
+          <h3><span class="method-num">1</span>1× History Encoder &amp; Shared KV Cache</h3>
+          <p>Encodes the 32-step yaw-aligned proprioceptive history (including causal acceleration residual) once per control tick into reusable cross-attention keys and values, eliminating redundant encoding across 66 candidate sequences.</p>
+        </div>
+        <div class="method-card">
+          <h3><span class="method-num">2</span>Matched-Origin Closed-Loop Branches</h3>
+          <p>Offline Genesis rollouts branch M = 32 candidate residual sequences from identical frozen physical states while recomputing baseline LQR–Flatness feedback at every step, eliminating open-loop compounding error.</p>
+        </div>
+        <div class="method-card">
+          <h3><span class="method-num">3</span>Signed Relative-Cost Learning</h3>
+          <p>All-pairs Huber difference loss removes shared history-dependent baseline bias (raising U-Turn success from 47.8% to 93.9–95.9%) while preserving cost-difference magnitude needed for MPPI/CEM weighting—unlike order-only RankNet (65.6%).</p>
+        </div>
+        <div class="method-card">
+          <h3><span class="method-num">4</span>Two-Stage Search &amp; Baseline Check</h3>
+          <p>Runs stateless 32-coarse + 32-refined search (MPPI, Hybrid, or CEM) with a zero-residual anchor: the residual is applied only if it strictly improves predicted cost over the baseline (0/3,280 empirical bound violations across 5 seeds).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPERIMENTS -->
+  <section id="results" class="alt">
+    <div class="container">
+      <h2 class="sec-title">5-Seed F330 Simulation Benchmarks</h2>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tab-main">Main OOD Benchmarks</button>
+        <button class="tab-btn" data-tab="tab-mpc">Rollout-MPC &amp; Wind Envelope</button>
+        <button class="tab-btn" data-tab="tab-loss">Loss &amp; Horizon Ablations</button>
+        <button class="tab-btn" data-tab="tab-runtime">Latency &amp; Continuous Metrics</button>
+      </div>
+
+      <!-- TAB 1: Main Results -->
+      <div class="tab-panel active" id="tab-main">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Controller (5 Seeds, 320 OOD eps/task/seed)</th>
+                <th>Nominal-5 (%)</th>
+                <th>Whip-5 (%)</th>
+                <th>10-Task Mean (%)</th>
+                <th>5-Task Shared (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>LQR–Flatness (Nominal Baseline)</td>
+                <td>64.4 ± 1.6</td>
+                <td>52.8 ± 1.5</td>
+                <td>58.6 ± 1.4</td>
+                <td>52.3 ± 1.2</td>
+              </tr>
+              <tr>
+                <td>L1–LQR (Classical Adaptive)</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>50.0 ± 1.4</td>
+              </tr>
+              <tr>
+                <td>DR-PPO (Domain-Randomized RL, 5 seeds)</td>
+                <td>76.7 ± 1.9</td>
+                <td>71.6 ± 2.1</td>
+                <td>74.1 ± 1.8</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>Hist-TF Actor (Same-Data Reactive Transformer)</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>80.3 ± 1.1</td>
+              </tr>
+              <tr class="highlight">
+                <td>SymVal — MPPI / Hybrid / CEM (Ours, 5 seeds)</td>
+                <td>99.4 ± 0.4</td>
+                <td>97.8 ± 1.0</td>
+                <td>98.6 ± 0.7</td>
+                <td>98.2 / 98.6 / 98.8</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">Evaluated on DJI F330 (0.85 kg, L<sub>0</sub> = 0.60 m) across unseen OOD light/heavy payloads {0.06, 0.09, 0.50, 0.55} kg, motor lag, delay jitter, and gusts.</p>
+
+        <figure>
+          <div class="fig-frame">
+            <img src="assets/fig_state_curves.png" alt="Closed-loop state trajectories on 180-degree Whip U-Turn" />
+          </div>
+          <figcaption>
+            <strong>Closed-Loop Tracking Dynamics (180° Whip U-Turn).</strong> SymVal suppresses post-braking payload overshoot and damps cable swing significantly faster than LQR–Flatness, L1–LQR, and reactive Hist-TF Actor.
+          </figcaption>
+        </figure>
+      </div>
+
+      <!-- TAB 2: Rollout MPC & Wind -->
+      <div class="tab-panel" id="tab-mpc">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Predictive Method (3 Whip Tasks, 5 Seeds)</th>
+                <th>Spearman &rho; (&uarr;)</th>
+                <th>Sel. Regret (&darr;)</th>
+                <th>Success (%)</th>
+                <th>RMSE (m)</th>
+                <th>p95 Latency (ms)</th>
+                <th>20 ms Miss (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Nominal Rollout-MPPI (4-substep ODE)</td>
+                <td>0.184</td>
+                <td>4.89</td>
+                <td>52.0</td>
+                <td>0.487</td>
+                <td>138.4</td>
+                <td>100.0</td>
+              </tr>
+              <tr>
+                <td>Oracle Taut-ODE Rollout-MPPI (true mass)</td>
+                <td>0.219</td>
+                <td>4.62</td>
+                <td>59.7</td>
+                <td>0.471</td>
+                <td>136.9</td>
+                <td>100.0</td>
+              </tr>
+              <tr>
+                <td>Adaptive Rollout-MPPI (online mass est.)</td>
+                <td>0.271</td>
+                <td>4.35</td>
+                <td>70.9</td>
+                <td>0.464</td>
+                <td>141.2</td>
+                <td>100.0</td>
+              </tr>
+              <tr>
+                <td>Learned-Dynamics Rollout-MPPI</td>
+                <td>0.445</td>
+                <td>3.71</td>
+                <td>87.8</td>
+                <td>0.460</td>
+                <td>5.58</td>
+                <td>0.0</td>
+              </tr>
+              <tr class="highlight">
+                <td>SymVal–MPPI (Rollout-Free, Ours)</td>
+                <td>0.696</td>
+                <td>1.97</td>
+                <td>94.1</td>
+                <td>0.428</td>
+                <td>5.41</td>
+                <td>0.0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">Even with ground-truth payload mass, simplified taut-ODE rollouts misrank candidates under actuator lag, hook torque, and unilateral tension; SymVal learns exact closed-loop rankings directly.</p>
+
+        <figure>
+          <div class="fig-frame">
+            <img src="assets/fig_wind_env.png" alt="Disturbance rejection and 2D mass-wind flight envelope" />
+          </div>
+          <figcaption>
+            <strong>Disturbance Rejection &amp; 2D Mass–Wind Flight Envelope.</strong> SymVal expands the &ge;80% reliable operating region by 2.5&times; across unknown payload mass and sustained lateral wind gusts.
+          </figcaption>
+        </figure>
+      </div>
+
+      <!-- TAB 3: Loss & Horizon -->
+      <div class="tab-panel" id="tab-loss">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Training Objective (5 Seeds, 180° U-Turn)</th>
+                <th>Spearman &rho; (&uarr;)</th>
+                <th>Rel. MAE (&darr;)</th>
+                <th>MPPI Succ. (%)</th>
+                <th>CEM Succ. (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Scalar Regression (MSE)</td>
+                <td>0.181</td>
+                <td>42.8</td>
+                <td>48.4</td>
+                <td>48.6</td>
+              </tr>
+              <tr>
+                <td>Physical Cost Decomposition Only</td>
+                <td>0.196</td>
+                <td>41.5</td>
+                <td>47.8</td>
+                <td>48.1</td>
+              </tr>
+              <tr>
+                <td>Pairwise RankNet (Order-Only)</td>
+                <td>0.674</td>
+                <td>190.8</td>
+                <td>65.6</td>
+                <td>64.2</td>
+              </tr>
+              <tr>
+                <td>Zero-Anchor Difference</td>
+                <td>0.752</td>
+                <td>11.4</td>
+                <td>93.4</td>
+                <td>94.5</td>
+              </tr>
+              <tr>
+                <td>Group-Centered Huber</td>
+                <td>0.758</td>
+                <td>10.9</td>
+                <td>93.4</td>
+                <td>93.7</td>
+              </tr>
+              <tr class="highlight">
+                <td>All-Pairs Huber Difference (SymVal)</td>
+                <td>0.766</td>
+                <td>10.4</td>
+                <td>93.9</td>
+                <td>93.9</td>
+              </tr>
+              <tr>
+                <td>Group-Normalized Difference</td>
+                <td>0.771</td>
+                <td>10.2</td>
+                <td>95.8</td>
+                <td>95.9</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">Signed relative-cost objectives eliminate shared history-dependent baseline bias (+46 pp over absolute regression) while preserving cost magnitude needed by MPPI/CEM.</p>
+
+        <figure>
+          <div class="fig-frame">
+            <img src="assets/fig_horizon_knots.png" alt="Prediction horizon and spline knot degrees of freedom ablation" />
+          </div>
+          <figcaption>
+            <strong>Prediction Horizon &amp; Action-Sequence Degrees of Freedom (5 Seeds).</strong> Multi-knot future sequences (K &ge; 2) consistently outperform constant residual actions (95.5–97.2% vs. 90.1%), enabling anticipatory braking and swing damping.
+          </figcaption>
+        </figure>
+      </div>
+
+      <!-- TAB 4: Runtime & Continuous -->
+      <div class="tab-panel" id="tab-runtime">
+        <div class="hw-grid">
+          <figure>
+            <div class="fig-frame">
+              <img src="assets/fig_runtime.png" alt="Control-cycle latency and parallel scaling" />
+            </div>
+            <figcaption>
+              <strong>Real-Time 50 Hz Latency.</strong> Split-ONNX (1&times; Encoder + KV-Cached Critic) evaluates 66 sequences in <strong>2.38 ms</strong> on 4 CPU threads (vs. 23.68 ms for RK2 rollouts).
+            </figcaption>
+          </figure>
+
+          <div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>All-Episode Metric (5 Seeds)</th>
+                    <th>LQR–Flat</th>
+                    <th>SymVal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Payload RMSE (m)</td>
+                    <td>0.473</td>
+                    <td><strong>0.427</strong></td>
+                  </tr>
+                  <tr>
+                    <td>Settling Time t<sub>s</sub> (s)</td>
+                    <td>6.18</td>
+                    <td><strong>5.24</strong></td>
+                  </tr>
+                  <tr>
+                    <td>Max Swing Angle (&deg;)</td>
+                    <td>46.8</td>
+                    <td><strong>42.2</strong></td>
+                  </tr>
+                  <tr>
+                    <td>CVaR<sub>95</sub> Episode Cost</td>
+                    <td>46.0</td>
+                    <td><strong>37.0</strong></td>
+                  </tr>
+                  <tr>
+                    <td>Low-Tension Slack (%)</td>
+                    <td>0.14%</td>
+                    <td><strong>0.00%</strong></td>
+                  </tr>
+                  <tr class="highlight">
+                    <td>D4 Symmetry Error E<sub>sym</sub></td>
+                    <td>185.7 (no D4)</td>
+                    <td><strong>18.8 (full D4)</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEPLOYMENT & HARDWARE -->
+  <section id="deployment">
+    <div class="container">
+      <h2 class="sec-title">50 Hz Onboard Deployment &amp; F330 Flight Stack</h2>
+      <div class="hw-grid">
+        <ul class="hw-list">
+          <li>
+            <strong>Zero-PyTorch Split-ONNX Runtime (2.38 ms CPU)</strong>
+            <code>deploy/export_onnx.py</code> exports the critic into <code>history_encoder.onnx</code> (1&times;/step) and <code>value_critic_kv.onnx</code> (reusing KV across 66 candidates) with &lt;10<sup>&minus;4</sup> numerical parity.
+          </li>
+          <li>
+            <strong>Native Body-Rate + Thrust &amp; Attitude + Thrust Offboard</strong>
+            <code>deploy/ros2_px4_node.py</code> publishes both ROS FLU (<code>/symval/px4_rates_setpoint</code> for MAVROS) and PX4 FRD (<code>/symval/px4_rates_frd_setpoint</code> for <code>px4_msgs/VehicleRatesSetpoint</code>) with voltage-compensated thrust projection.
+          </li>
+          <li>
+            <strong>Flight-Test Safe State Machine</strong>
+            Takeoff and landing remain strictly in Pixhawk native Position mode while pre-warming the 32-step history buffer; dual quad+payload 100 ms mocap watchdog and geofence/tilt/swing guards auto-revert to Pixhawk Hold.
+          </li>
+        </ul>
+
+        <ul class="hw-list">
+          <li>
+            <strong>3 Must-Measure Pre-Flight Parameters</strong>
+            Update <code>quad_mass</code> (with battery), <code>cable_length</code>, and calibrated <code>max_motor_thrust_N = (m<sub>q</sub> + m<sub>p0</sub>)g / (4 &middot; 0.98 &middot; hover_throttle)</code> in <code>configs/airframes/dji_f330_06m.json</code>.
+          </li>
+          <li>
+            <strong>Cross-Engine Gazebo Harmonic Validation</strong>
+            Full closed-loop Gazebo Sim 8 (DART) bridge (<code>deploy/gazebo/run_gazebo_demo.sh</code>) validates the exact deployment loop before physical flights.
+          </li>
+          <li>
+            <strong>Minimal Half-Day Comparative Flight Protocol</strong>
+            24 indoor mocap flights comparing <code>LQR–Flat</code> vs. <code>L1–LQR</code> vs. <code>SymVal</code> across 180&deg; Reversal, Blind Payload Swap, and Fan Gusts, with one-command CSV parsing via <code>deploy/parse_flight_log.py</code>.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BIBTEX -->
+  <section id="bibtex" class="alt">
+    <div class="container narrow">
+      <h2 class="sec-title">BibTeX</h2>
+      <div class="bib-box">
+        <button class="copy-btn" id="copy-bib">Copy</button>
+<pre id="bib-text">@inproceedings{symval2026iros,
+  title     = {SymVal: Learning Closed-Loop Cost Differences for Quadrotor
+               Transport with Unknown Payload Mass},
+  author    = {Anonymous Authors},
+  booktitle = {IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+  year      = {2026},
+  note      = {Under review. Code: https://github.com/PaoShou-China/SymVal}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      SymVal Project Page · Source code and 5-seed experimental logs available on
+      <a href="https://github.com/PaoShou-China/SymVal" target="_blank" rel="noopener">GitHub</a>.
+    </div>
+  </footer>
+
+  <script>
+    // Experiment Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Copy BibTeX
+    const copyBtn = document.getElementById("copy-bib");
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById("bib-text").innerText);
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => (copyBtn.textContent = "Copy"), 1800);
+      } catch {
+        copyBtn.textContent = "Select & Copy";
+      }
+    });
+  </script>
+</body>
+</html>
