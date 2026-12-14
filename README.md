@@ -73,7 +73,21 @@ Designed for **clean baseline comparisons without heavy hardware ablations** (~2
 
 ### 1. Pre-Flight Checklist (Bench, 15 min)
 - **Hardware**: F330 X-quad (`~0.85 kg`), `L = 0.60 m` cable, `h = 4 cm` under-belly hook, Pixhawk (400 Hz inner loop), 200 Hz OptiTrack/Vicon markers on both quadrotor and payload.
-- **Safety**: Takeoff & landing always in **Pixhawk native Position mode**; switch to ROS 2 Offboard (`deploy/ros2_px4_node.py`, 50 Hz split-ONNX) only after stable hover. Built-in `100 ms` watchdog + geofence/tilt/swing guard auto-reverts to Pixhawk Hold.
+- **3 Must-Measure Physical Parameters** (update in `configs/airframes/dji_f330_06m.json` before takeoff):
+  1. `quad_mass`: actual weighed airframe mass **including battery** (default `0.85 kg`).
+  2. `cable_length`: actual physical hook-to-payload cable length `L` (default `0.60 m`).
+  3. `max_motor_thrust_N`: calibrate from real hover throttle `hover_throttle` under nominal load `m_q + m_{p0}` so Offboard engage has zero altitude drop/jump:
+     ```text
+     max_motor_thrust_N = (quad_mass + nominal_payload_mass) * 9.81 / (4 * 0.98 * hover_throttle)
+     ```
+- **Frame Convention for `quad_omega` & Body-Rate + Thrust Output** (critical — prevents inverted-axis flips!):
+  - **Angular velocity input (`obs["quad_omega"]`)**: `deploy/ros2_px4_node.py` sets `"omega_in_world": False` (body-frame **FLU**).
+    - **MAVROS** (`/mavros/local_position/odom`): already **FLU body frame** — use directly.
+    - **PX4 uXRCE-DDS** (`VehicleAngularVelocity`, **FRD**): negate `wy, wz` (`[wx, -wy, -wz]`) before feeding into `obs["quad_omega"]`.
+  - **Body-Rate + Thrust setpoint output**: `deploy/ros2_px4_node.py` publishes both frames:
+    - `/symval/px4_rates_setpoint` (**FLU**, positive `thrust_norm_proj`) → for **MAVROS** `setpoint_raw/attitude`.
+    - `/symval/px4_rates_frd_setpoint` (**FRD**, negated `wy, wz` and `-thrust_norm_proj`) → for **PX4** `px4_msgs/VehicleRatesSetpoint`.
+- **Safety**: Takeoff & landing always in **Pixhawk native Position mode**; switch to ROS 2 Offboard (`deploy/ros2_px4_node.py`, 50 Hz) only after stable hover. Built-in `100 ms` watchdog (monitors **both** quadrotor and payload mocap) + geofence/tilt/swing guard auto-reverts to Pixhawk Hold.
 - **Latency benchmark (no flying)**: Run `deploy/onnx_runtime.py` for 1,000 steps on the onboard computer to log p50/p95 CPU latency.
 
 ### 2. Core Comparative Flight Matrix (3 Tests Only, `N = 3` Trials / Controller)
