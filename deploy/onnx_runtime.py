@@ -76,11 +76,14 @@ class SymValONNXPlanner:
         self.enc_sess = ort.InferenceSession(str(onnx_dir / "history_encoder.onnx"), sess_options=so, providers=provs)
         self.crit_sess = ort.InferenceSession(str(onnx_dir / "value_critic_kv.onnx"), sess_options=so, providers=provs)
 
-    def _decode_and_action_cost(self, dknots: np.ndarray, prev_da: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        """dknots: [M, K, 3] -> (dU: [M, H, 3], c_u: [1, M])."""
+    def _decode_and_action_cost(self, dknots: np.ndarray, prev_da: Optional[np.ndarray] = None) -> Tuple[np.ndarray, np.ndarray]:
+        """dknots: [M, K, 3] -> (dU: [M, H, 3], c_u: [1, M]), matching PyTorch compute_action_cost."""
         dU = np.einsum("hk,mkd->mhd", self.W_interp, dknots)
-        dU = np.clip(dU, self.act_low, self.act_high)
-        prev_exp = np.broadcast_to(prev_da.reshape(1, 1, 3), (dU.shape[0], 1, 3))
+        dU = np.clip(dU, -self.noise_clip, self.noise_clip)
+        if prev_da is None:
+            prev_exp = np.zeros((dU.shape[0], 1, 3), dtype=np.float32)
+        else:
+            prev_exp = np.broadcast_to(prev_da.reshape(1, 1, 3), (dU.shape[0], 1, 3))
         diff = dU - np.concatenate([prev_exp, dU[:, :-1, :]], axis=1)
         c_u = (self.w_act * np.sum(dU * dU, axis=(1, 2)) + self.w_rate * np.sum(diff * diff, axis=(1, 2))) * self.dt
         return dU, c_u.astype(np.float32)[None, :]
@@ -111,12 +114,21 @@ class SymValONNXPlanner:
         w = np.exp(-np.clip(c / hi, 0.0, 60.0))
         return (w / max(float(np.sum(w)), 1e-12)).astype(np.float32)
 
-    def _sample_knots(self, mean: np.ndarray, std_scale: float, M: int, include_zero: bool) -> np.ndarray:
-        eps = self.rng.standard_normal((M, self.K, 3)).astype(np.float32)
+    def _sample_knots(self, mean: Optional[np.ndarray], std_scale: float, M: int, include_zero: bool) -> np.ndarray:
+        """Antithetic temporally-correlated knot sampling matching MinimalResidualMPPI._sample_antithetic."""
+        half = (M - 1) // 2
+        eps_half = self.rng.standard_normal((half, self.K, 3)).astype(np.float32)
+        zeros = np.zeros((1, self.K, 3), dtype=np.float32)
+        if 1 + 2 * half < M:
+            extra = self.rng.standard_normal((1, self.K, 3)).astype(np.float32)
+            eps = np.concatenate([zeros, eps_half, -eps_half, extra], axis=0)
+        else:
+            eps = np.concatenate([zeros, eps_half, -eps_half], axis=0)
         corr = np.einsum("ij,mjd->mid", self.L_corr, eps)
-        corr = np.clip(corr, -self.noise_clip, self.noise_clip)
-        dk = mean[None, :, :] + corr * (self.noise_std[None, None, :] * std_scale)
-        dk = np.clip(dk, self.act_low, self.act_high)
+        dk = corr * (self.noise_std[None, None, :] * std_scale)
+        if mean is not None:
+            dk = mean[None, :, :] + dk
+        dk = np.clip(dk, -self.noise_clip, self.noise_clip)
         if include_zero:
             dk[0] = 0.0
         return dk
@@ -143,26 +155,25 @@ class SymValONNXPlanner:
         kv_feed = {"k0": k0, "v0": v0, "k1": k1, "v1": v1, "valid_mask_4d": vm}
 
         def _score(dk: np.ndarray) -> np.ndarray:
-            _, c_u = self._decode_and_action_cost(dk, prev_da)
+            _, c_u = self._decode_and_action_cost(dk, prev_da=None)
             fut = self._build_future_tokens(dk, rp_rel_yaw)
             j_hat, _ = self.crit_sess.run(None, {**kv_feed, "fut": fut, "c_u": c_u})
             return j_hat[0]
 
-        # 2. Stage 1: 32 candidates around zero anchor (index 0 = exact zero residual)
-        zero_mean = np.zeros((self.K, 3), dtype=np.float32)
-        dk1 = self._sample_knots(zero_mean, std_scale=1.0, M=32, include_zero=True)
+        # 2. Stage 1: 32 antithetic candidates around zero anchor (index 0 = exact zero residual)
+        dk1 = self._sample_knots(None, std_scale=1.0, M=32, include_zero=True)
         J1 = _score(dk1)
         J_zero = float(J1[0])
 
         if self.planner in ("cem", "hybrid"):
             top6 = np.argsort(J1)[:6]
-            center = np.mean(dk1[top6], axis=0)
+            center = np.clip(np.mean(dk1[top6], axis=0), -self.noise_clip, self.noise_clip)
         else:
             w1 = self._ess_weights(J1, target_ess=8.0)
-            center = np.sum(w1[:, None, None] * dk1, axis=0)
+            center = np.clip(np.sum(w1[:, None, None] * dk1, axis=0), -self.noise_clip, self.noise_clip)
 
-        # 3. Stage 2: 32 refined candidates around Stage-1 center (0.45x std)
-        dk2 = self._sample_knots(center, std_scale=0.45, M=32, include_zero=False)
+        # 3. Stage 2: 32 refined antithetic candidates around Stage-1 center (0.40x std, matching PyTorch)
+        dk2 = self._sample_knots(center, std_scale=0.40, M=32, include_zero=False)
         J2 = _score(dk2)
 
         dk_all = np.concatenate([dk1, dk2], axis=0)
@@ -170,13 +181,13 @@ class SymValONNXPlanner:
 
         if self.planner == "cem":
             top_el = np.argsort(J2)[:6]
-            agg_mean = np.mean(dk2[top_el], axis=0)
+            agg_mean = np.clip(np.mean(dk2[top_el], axis=0), -self.noise_clip, self.noise_clip)
         else:
-            w2 = self._ess_weights(J2, target_ess=8.0)
-            agg_mean = np.sum(w2[:, None, None] * dk2, axis=0)
+            w_all = self._ess_weights(J_all, target_ess=8.0)
+            agg_mean = np.clip(np.sum(w_all[:, None, None] * dk_all, axis=0), -self.noise_clip, self.noise_clip)
 
         top3 = np.argsort(J_all)[:3]
-        elite3 = np.mean(dk_all[top3], axis=0)
+        elite3 = np.clip(np.mean(dk_all[top3], axis=0), -self.noise_clip, self.noise_clip)
 
         # 4. Re-score aggregated mean + Top-3 elite (2 evals -> 66 total) & apply 0-residual fallback
         dk_eval = np.stack([agg_mean, elite3], axis=0)
@@ -184,7 +195,7 @@ class SymValONNXPlanner:
         best_idx = int(np.argmin(J_eval))
         J_best = float(J_eval[best_idx])
 
-        if J_best <= J_zero:
+        if J_best < J_zero:
             da_0 = dk_eval[best_idx, 0].copy()
             used_fallback = 0.0
         else:

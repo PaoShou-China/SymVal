@@ -107,11 +107,21 @@ def accel_to_thrust_and_quat(
 def so3_attitude_to_body_rates(
     R_cur: np.ndarray, R_des: np.ndarray, kp_att: Tuple[float, float, float] = (6.5, 6.5, 3.0)
 ) -> np.ndarray:
-    """Geometric SO(3) attitude-to-body-rate mapping for direct PX4 VehicleRatesSetpoint control."""
+    """Geometric SO(3) attitude-to-body-rate mapping in FLU body frame (rad/s).
+
+    For MAVROS (`setpoint_raw/attitude`), use FLU directly.
+    For PX4 uXRCE-DDS (`px4_msgs/VehicleRatesSetpoint`, FRD body frame), negate pitch & yaw:
+        omega_frd = [omega_flu[0], -omega_flu[1], -omega_flu[2]]
+    """
     err_mat = 0.5 * (R_des.T @ R_cur - R_cur.T @ R_des)
     e_R = np.array([err_mat[2, 1], err_mat[0, 2], err_mat[1, 0]], dtype=np.float32)
     omega_des = -np.asarray(kp_att, dtype=np.float32) * e_R
     return np.clip(omega_des, -6.0, 6.0)
+
+
+def flu_rates_to_frd(omega_flu: np.ndarray) -> np.ndarray:
+    """Convert body angular rates [wx, wy, wz] from ROS FLU to PX4 FRD frame."""
+    return np.array([omega_flu[0], -omega_flu[1], -omega_flu[2]], dtype=np.float32)
 
 
 def battery_voltage_compensated_throttle(
@@ -168,35 +178,47 @@ class SymValDeployController:
 
     def __init__(
         self,
-        cfg_path: str | Path = REPO_ROOT / "configs/slung_load.json",
-        ckpt_path: Optional[str | Path] = REPO_ROOT / "runs/v2_full/realistic/rel_tilt_seed11.pt",
+        cfg_path: str | Path = REPO_ROOT / "configs/airframes/dji_f330_06m.json",
+        ckpt_path: Optional[str | Path] = REPO_ROOT / "runs/f330_full/ckpts/rel_tilt_seed11.pt",
         planner: str = "cem",
         device: str = "cuda",
-        cable_length: float = 1.0,
+        cable_length: Optional[float] = None,
         seed: int = 0,
         alpha_res: float = 1.0,
         v_bat_nom: float = 11.4,
-        vel_lpf_alpha: float = 1.0,
+        vel_lpf_alpha: float = 0.70,
+        kp_att: Tuple[float, float, float] = (6.5, 6.5, 3.0),
         use_fp16: bool = False,
     ):
-        self.cfg = load_slung_config(cfg_path)
+        self.cfg_path = Path(cfg_path)
+        self.ckpt_path = Path(ckpt_path) if ckpt_path is not None else None
+        self.cfg = load_slung_config(self.cfg_path)
         self.planner_name = planner.lower()
         self.device = torch.device(device if (device == "cpu" or torch.cuda.is_available()) else "cpu")
-        self.L_actual = float(cable_length)
         self.L0 = float(self.cfg["cable_length"])
+        self.L_actual = float(self.L0 if cable_length is None else cable_length)
         self.lam_L = self.L_actual / self.L0
         self.lam_V = math.sqrt(self.lam_L)
         self.m_nom = float(self.cfg["quad_mass"]) + float(self.cfg["nominal_payload_mass"])
         self.g = float(self.cfg["gravity"])
         af = self.cfg.get("airframe", {})
-        self.hook_offset_m = float(af.get("hook_offset_m", 0.05))
-        self.max_thrust_N = 4.0 * float(af.get("max_motor_thrust_N", 5.0)) * 0.98
+        self.hook_offset_m = float(af.get("hook_offset_m", 0.04))
+        self.max_thrust_N = 4.0 * float(af.get("max_motor_thrust_N", 5.2)) * 0.98
         self.alpha_res = float(np.clip(alpha_res, 0.0, 1.0))
         self.v_bat_nom = float(af.get("v_bat_nom", v_bat_nom))
+        self.kp_att = tuple(float(x) for x in kp_att)
         self.vel_filter = MocapVelocityFilter(alpha=vel_lpf_alpha)
         self.use_fp16 = bool(use_fp16 and self.device.type == "cuda")
 
-        self.lqr = NominalLQRFlatnessController(1, self.cfg, device=self.device)
+        # Match exact training/eval action box & per-step slew-rate limit
+        self.act_low = torch.tensor(self.cfg["action"]["low"], dtype=torch.float32, device=self.device)
+        self.act_high = torch.tensor(self.cfg["action"]["high"], dtype=torch.float32, device=self.device)
+        self.act_max_delta = float(self.cfg["action"]["max_delta_per_step"])
+
+        # Use actual physical cable length L_actual for LQR-Flatness chassis so pq_ref has zero z-bias
+        lqr_cfg = dict(self.cfg)
+        lqr_cfg["cable_length"] = self.L_actual
+        self.lqr = NominalLQRFlatnessController(1, lqr_cfg, device=self.device)
         self.decoder = KnotDecoder(self.cfg, self.device)
         self.obs_tracker = ObsV2Tracker(1, float(self.cfg["dt"]), self.device)
         self.hist_buf = HistoryBuffer(1, int(self.cfg["history_len"]), 34, self.device)
@@ -306,6 +328,14 @@ class SymValDeployController:
         self.hist_buf.push(o0)
 
     @torch.no_grad()
+    def observe_only(self, obs: dict) -> None:
+        """Pre-warm velocity filter & 32-step history buffer during STANDBY (Pixhawk Position hover)."""
+        sd = self._to_state_dict(obs)
+        sd_sc = self._froude_scale_state(sd)
+        o_t = self.obs_tracker.step_obs(sd_sc)
+        self.hist_buf.push(o_t)
+
+    @torch.no_grad()
     def step(self, obs: dict, ref_preview: Optional[np.ndarray] = None) -> dict:
         """Compute one 50 Hz control command from current telemetry + K=6 reference preview."""
         t0 = time.perf_counter()
@@ -349,7 +379,11 @@ class SymValDeployController:
             used_res = bool(info["use_res"].item() > 0.5)
 
         alpha_cur = float(np.clip(obs.get("alpha_res", self.alpha_res), 0.0, 1.0))
-        a_des = (a_fb + alpha_cur * delta_a).clamp(-8.0, 8.0)
+        a_raw = a_fb + alpha_cur * delta_a
+        a_clean = torch.nan_to_num(a_raw, nan=0.0, posinf=0.0, neginf=0.0)
+        lo = torch.maximum(self.act_low, self.prev_action - self.act_max_delta)
+        hi = torch.minimum(self.act_high, self.prev_action + self.act_max_delta)
+        a_des = a_clean.clamp(lo, hi)
         self.prev_action.copy_(a_des)
         if self.device.type == "cuda":
             torch.cuda.synchronize()
@@ -360,19 +394,30 @@ class SymValDeployController:
             a_des_np, yaw_des=float(obs.get("yaw_ref", 0.0)), m_nom=self.m_nom, g=self.g, max_thrust_N=self.max_thrust_N
         )
         R_cur = sd["drone_R"][0].cpu().numpy()
-        body_rates = so3_attitude_to_body_rates(R_cur, R_des)
+        # Geometric thrust projection onto current body z-axis (safer for Body-Rate mode under tilt error)
+        F_d = self.m_nom * np.array([a_des_np[0], a_des_np[1], a_des_np[2] + self.g], dtype=np.float32)
+        thrust_proj_N = float(np.clip(np.dot(F_d, R_cur[:, 2]), 0.25 * self.m_nom * self.g, self.max_thrust_N))
+        body_rates_flu = so3_attitude_to_body_rates(R_cur, R_des, kp_att=self.kp_att)
+        body_rates_frd = flu_rates_to_frd(body_rates_flu)
         v_bat = obs.get("battery_v", None)
         thrust_norm = battery_voltage_compensated_throttle(thrust_N, self.max_thrust_N, v_bat=v_bat, v_nom=self.v_bat_nom)
+        thrust_norm_proj = battery_voltage_compensated_throttle(
+            thrust_proj_N, self.max_thrust_N, v_bat=v_bat, v_nom=self.v_bat_nom
+        )
         return {
             "a_des": a_des_np.tolist(),
             "a_fb": a_fb[0].cpu().numpy().tolist(),
             "delta_a": (alpha_cur * delta_a[0].cpu().numpy()).tolist(),
             "alpha_res": alpha_cur,
             "thrust_N": thrust_N,
+            "thrust_proj_N": thrust_proj_N,
             "thrust_norm": thrust_norm,
+            "thrust_norm_proj": thrust_norm_proj,
             "quat_wxyz": quat_wxyz.tolist(),
             "quat_ned_wxyz": enu_to_ned_quat_wxyz(quat_wxyz).tolist(),
-            "body_rates_rad_s": body_rates.tolist(),
+            "body_rates_rad_s": body_rates_flu.tolist(),
+            "body_rates_flu_rad_s": body_rates_flu.tolist(),
+            "body_rates_frd_rad_s": body_rates_frd.tolist(),
             "used_residual": bool(used_res and alpha_cur > 0.0),
             "latency_ms": lat_ms,
         }
@@ -397,14 +442,20 @@ def serve_tcp(controller: SymValDeployController, host: str = "127.0.0.1", port:
                     cmd = req.get("cmd", "step")
                     if cmd == "reset":
                         if "planner" in req and req["planner"] != controller.planner_name:
-                            # Allow dynamic planner switch between benchmark episodes
+                            # Allow dynamic planner switch between benchmark episodes (preserving cfg & ckpt)
                             controller = SymValDeployController(
+                                cfg_path=controller.cfg_path,
+                                ckpt_path=controller.ckpt_path,
                                 planner=req["planner"],
                                 device=str(controller.device),
                                 cable_length=float(req.get("cable_length", controller.L_actual)),
                                 seed=int(req.get("seed", 0)),
+                                kp_att=controller.kp_att,
                             )
                         controller.reset(req["obs"])
+                        resp = {"ok": True}
+                    elif cmd == "observe":
+                        controller.observe_only(req["obs"])
                         resp = {"ok": True}
                     elif cmd == "step":
                         rp = req.get("ref_preview", None)
@@ -421,7 +472,7 @@ def serve_tcp(controller: SymValDeployController, host: str = "127.0.0.1", port:
                         pr, vr, ar = slung_reference(t_all, tid_t, c_ev)
                         previews = []
                         for st in range(ep_steps + 1):
-                            tk = torch.tensor([st + int(k) for k in knot_idx], dtype=torch.float32) * dt
+                            tk = torch.tensor([st + int(k) + 1 for k in knot_idx], dtype=torch.float32) * dt
                             pk, vk, ak = slung_reference(tk, torch.full((len(knot_idx),), tid, dtype=torch.long), c_ev)
                             previews.append(torch.cat((pk, vk, ak), dim=-1).tolist())
                         resp = {
@@ -453,12 +504,14 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=5555)
     ap.add_argument("--planner", default="cem", choices=["lqr_flat", "mppi", "hybrid", "cem"])
-    ap.add_argument("--ckpt", default=str(REPO_ROOT / "runs/v2_full/realistic/rel_tilt_seed11.pt"))
+    ap.add_argument("--cfg", default=str(REPO_ROOT / "configs/airframes/dji_f330_06m.json"))
+    ap.add_argument("--ckpt", default=str(REPO_ROOT / "runs/f330_full/ckpts/rel_tilt_seed11.pt"))
     ap.add_argument("--device", default="cuda")
-    ap.add_argument("--cable-length", type=float, default=1.0)
+    ap.add_argument("--cable-length", type=float, default=None)
     args = ap.parse_args()
 
     ctrl = SymValDeployController(
+        cfg_path=args.cfg,
         ckpt_path=args.ckpt,
         planner=args.planner,
         device=args.device,

@@ -76,7 +76,8 @@ class SymValROS2PX4Node(Node):
         qos = QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.quad_odom: Optional[Odometry] = None
         self.load_odom: Optional[Odometry] = None
-        self.last_rx_time: float = 0.0
+        self.last_quad_rx_time: float = 0.0
+        self.last_load_rx_time: float = 0.0
         self.hover_z = float(hover_z)
         self.min_engage_z = float(min_engage_z)
         self.geofence_xyz = geofence_xyz
@@ -85,7 +86,10 @@ class SymValROS2PX4Node(Node):
         self.engaged: bool = False          # Takeoff stays in Pixhawk native Position mode!
         self.alpha_res: float = 0.0         # Smooth RC-knob residual ramp-in [0.0 -> 1.0]
         self.battery_v: Optional[float] = None
-        self.inited = False
+        self.warmed: bool = False
+        self.task_name: str = "hover"
+        self.task_refs: Optional[dict] = None
+        self.task_step: int = 0
         self.state = "STANDBY_PX4_POSCTL"
 
         self.create_subscription(Odometry, "/mocap/quad_odometry", self._on_quad, qos)
@@ -93,9 +97,11 @@ class SymValROS2PX4Node(Node):
         self.create_subscription(Bool, "/symval/engage", self._on_engage, 5)
         self.create_subscription(Float32, "/symval/alpha_res", self._on_alpha, 5)
         self.create_subscription(Float32, "/symval/battery_voltage", self._on_bat, 5)
+        self.create_subscription(String, "/symval/task_name", self._on_task, 5)
 
         self.pub_att = self.create_publisher(PoseStamped, "/symval/px4_attitude_setpoint", 10)
         self.pub_rates = self.create_publisher(TwistStamped, "/symval/px4_rates_setpoint", 10)
+        self.pub_rates_frd = self.create_publisher(TwistStamped, "/symval/px4_rates_frd_setpoint", 10)
         self.pub_mode = self.create_publisher(String, "/symval/flight_state", 5)
 
         self.sock = socket.create_connection((host, port), timeout=5.0)
@@ -111,15 +117,26 @@ class SymValROS2PX4Node(Node):
 
     def _on_quad(self, msg: Odometry) -> None:
         self.quad_odom = msg
-        self.last_rx_time = time.monotonic()
+        self.last_quad_rx_time = time.monotonic()
 
     def _on_load(self, msg: Odometry) -> None:
         self.load_odom = msg
+        self.last_load_rx_time = time.monotonic()
 
     def _on_engage(self, msg: Bool) -> None:
         self.engaged = bool(msg.data)
         if not self.engaged:
             self.state = "STANDBY_PX4_POSCTL"
+            self.task_step = 0
+
+    def _on_task(self, msg: String) -> None:
+        name = msg.data.strip() or "hover"
+        self.task_name = name
+        self.task_step = 0
+        if name == "hover":
+            self.task_refs = None
+        else:
+            self.task_refs = self._rpc({"cmd": "get_task_refs", "task": name})
 
     def _on_alpha(self, msg: Float32) -> None:
         self.alpha_res = max(0.0, min(1.0, float(msg.data)))
@@ -141,14 +158,16 @@ class SymValROS2PX4Node(Node):
     def _control_cb(self) -> None:
         if self.quad_odom is None or self.load_odom is None:
             return
-        if (time.monotonic() - self.last_rx_time) > 0.10:
+        now_t = time.monotonic()
+        if (now_t - self.last_quad_rx_time) > 0.10 or (now_t - self.last_load_rx_time) > 0.10:
             if self.state != "FALLBACK_PX4_POSCTL":
                 self.get_logger().warn(
-                    "Mocap timeout (>100 ms): releasing Offboard back to Pixhawk native Position/Hold controller."
+                    "Mocap timeout (>100 ms on quad or payload): releasing Offboard back to Pixhawk Position/Hold."
                 )
             self.state = "FALLBACK_PX4_POSCTL"
             self.engaged = False
-            self.inited = False
+            self.warmed = False
+            self.task_step = 0
             self._publish_state()
             return
 
@@ -159,10 +178,44 @@ class SymValROS2PX4Node(Node):
         pp = self.load_odom.pose.pose.position
         pv = self.load_odom.twist.twist.linear
 
-        # Keep Pixhawk native Position controller active during takeoff / low altitude / disengage
+        # Reference state & future preview (hover or loaded maneuver)
+        ref_preview = None
+        if self.task_refs is not None and self.engaged:
+            idx = min(self.task_step, int(self.task_refs["episode_steps"]))
+            p_ref = self.task_refs["p_ref"][idx]
+            v_ref = self.task_refs["v_ref"][idx]
+            a_ref = self.task_refs["a_ref"][idx]
+            ref_preview = self.task_refs["ref_previews"][idx]
+        else:
+            p_ref = [0.0, 0.0, self.hover_z]
+            v_ref = [0.0, 0.0, 0.0]
+            a_ref = [0.0, 0.0, 0.0]
+
+        obs = {
+            "quad_pos": [qp.x, qp.y, qp.z],
+            "quad_vel": [qv.x, qv.y, qv.z],
+            "quad_quat": [qq.w, qq.x, qq.y, qq.z],
+            "quad_omega": [qw.x, qw.y, qw.z],
+            "omega_in_world": True,
+            "payload_pos": [pp.x, pp.y, pp.z],
+            "payload_vel": [pv.x, pv.y, pv.z],
+            "p_ref": p_ref,
+            "v_ref": v_ref,
+            "a_ref": a_ref,
+            "yaw_ref": 0.0,
+            "alpha_res": self.alpha_res,
+            "battery_v": self.battery_v,
+        }
+
+        # Keep Pixhawk native Position controller active during takeoff / low altitude / disengage,
+        # while continuously pre-warming the 32-step SymVal history buffer.
         if not self.engaged or qp.z < self.min_engage_z:
             self.state = "STANDBY_PX4_POSCTL"
-            self.inited = False
+            if not self.warmed:
+                self._rpc({"cmd": "reset", "obs": obs})
+                self.warmed = True
+            else:
+                self._rpc({"cmd": "observe", "obs": obs})
             self._publish_state()
             return
 
@@ -179,30 +232,21 @@ class SymValROS2PX4Node(Node):
             self.get_logger().warn(f"Safety guard triggered ({violation}): falling back to Pixhawk Position/Hold.")
             self.state = "FALLBACK_PX4_POSCTL"
             self.engaged = False
-            self.inited = False
+            self.warmed = False
+            self.task_step = 0
             self._publish_state()
             return
 
-        obs = {
-            "quad_pos": [qp.x, qp.y, qp.z],
-            "quad_vel": [qv.x, qv.y, qv.z],
-            "quad_quat": [qq.w, qq.x, qq.y, qq.z],
-            "quad_omega": [qw.x, qw.y, qw.z],
-            "omega_in_world": True,
-            "payload_pos": [pp.x, pp.y, pp.z],
-            "payload_vel": [pv.x, pv.y, pv.z],
-            "p_ref": [0.0, 0.0, self.hover_z],
-            "v_ref": [0.0, 0.0, 0.0],
-            "a_ref": [0.0, 0.0, 0.0],
-            "yaw_ref": 0.0,
-            "alpha_res": self.alpha_res,
-            "battery_v": self.battery_v,
-        }
-        if not self.inited:
+        if not self.warmed:
             self._rpc({"cmd": "reset", "obs": obs})
-            self.inited = True
-            self.state = "OFFBOARD_ACTIVE"
-        resp = self._rpc({"cmd": "step", "obs": obs})
+            self.warmed = True
+        self.state = "OFFBOARD_ACTIVE"
+        step_req = {"cmd": "step", "obs": obs}
+        if ref_preview is not None:
+            step_req["ref_preview"] = ref_preview
+        resp = self._rpc(step_req)
+        if self.task_refs is not None:
+            self.task_step += 1
         self._publish_state()
 
         now_msg = self.get_clock().now().to_msg()
@@ -219,16 +263,27 @@ class SymValROS2PX4Node(Node):
         att.pose.orientation.z = float(qz_n)
         self.pub_att.publish(att)
 
-        # 2) Direct Body-Rate + Normalized Thrust (for px4_msgs/VehicleRatesSetpoint)
+        # 2a) Body-Rate + Projected Normalized Thrust in ROS FLU frame (for MAVROS setpoint_raw/attitude)
         rt = TwistStamped()
         rt.header.stamp = now_msg
         rt.header.frame_id = "body_flu"
-        rt.twist.linear.z = float(resp["thrust_norm"])
-        wx, wy, wz = resp["body_rates_rad_s"]
+        rt.twist.linear.z = float(resp["thrust_norm_proj"])
+        wx, wy, wz = resp["body_rates_flu_rad_s"]
         rt.twist.angular.x = float(wx)
         rt.twist.angular.y = float(wy)
         rt.twist.angular.z = float(wz)
         self.pub_rates.publish(rt)
+
+        # 2b) Body-Rate + Projected Normalized Thrust in PX4 FRD frame (for px4_msgs/VehicleRatesSetpoint)
+        rt_frd = TwistStamped()
+        rt_frd.header.stamp = now_msg
+        rt_frd.header.frame_id = "body_frd"
+        rt_frd.twist.linear.z = -float(resp["thrust_norm_proj"])
+        wx_f, wy_f, wz_f = resp["body_rates_frd_rad_s"]
+        rt_frd.twist.angular.x = float(wx_f)
+        rt_frd.twist.angular.y = float(wy_f)
+        rt_frd.twist.angular.z = float(wz_f)
+        self.pub_rates_frd.publish(rt_frd)
 
 
 def main() -> None:
