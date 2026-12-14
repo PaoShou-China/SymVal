@@ -28,6 +28,9 @@
     "thrust_eff_range": [0.90, 1.05],
     "att_kR": [1.45, 1.45, 0.40],
     "att_kW": [0.25, 0.25, 0.10],
+    "inner_loop_mode": "body_rate_400hz",
+    "kp_att": [6.5, 6.5, 3.0],
+    "max_body_rate_rps": 6.0,
     "drag_lin_q": [0.20, 0.20, 0.12],
     "drag_quad_q": 0.032,
     "drag_quad_p": 0.0020

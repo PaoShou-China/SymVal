@@ -340,6 +340,11 @@ class SlungLoadEnv:
         self.last_tension = torch.zeros(self.num_envs, device=self.device)
         self.last_cable_len = torch.full((self.num_envs,), self.L, device=self.device)
         self.last_motor_sat = torch.zeros(self.num_envs, device=self.device)
+        self.fixed_yaw_rad: float = 0.0
+        af_cfg = cfg.get("airframe", {})
+        self.kp_att = torch.tensor(af_cfg.get("kp_att", [6.5, 6.5, 3.0]), device=self.device, dtype=torch.float32)
+        self.max_body_rate = float(af_cfg.get("max_body_rate_rps", 6.0))
+
         self.reset()
 
     def _assign_tasks(self, mask: torch.Tensor) -> None:
@@ -473,12 +478,10 @@ class SlungLoadEnv:
         self.last_cable_len = state["last_cable_len"].clone()
         self.last_motor_sat = state["last_motor_sat"].clone()
 
-    def _inner_attitude_mixer(self, a_cmd: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
-        """Deterministic SO(3) attitude stabilizer + X-mixer using ONLY nominal mass m_nom."""
+    def _compute_body_rate_setpoint(self, a_cmd: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        """50 Hz outer flatness -> (T_d [N], omega_des [N, 3] in body FLU) matching real PX4 Body-Rate + Thrust."""
         q = self.backend.drone.get_quat()
         R = rotation(q)
-        omega_w = self.backend.drone.get_ang()
-        omega_b = (R.transpose(-1, -2) @ omega_w[..., None]).squeeze(-1)
 
         F_d = self.m_nom * torch.stack(
             (a_cmd[:, 0], a_cmd[:, 1], a_cmd[:, 2] + self.g), dim=-1
@@ -492,11 +495,12 @@ class SlungLoadEnv:
 
         b3 = R[:, :, 2]
         f_max_tot = 4.0 * self.backend.max_motor_thrust * 0.98
-        T_d = (F_d * b3).sum(dim=-1).clamp(1.0, f_max_tot)
+        T_d = (F_d * b3).sum(dim=-1).clamp(0.25 * self.m_nom * self.g, f_max_tot)
 
         b3d = F_d / F_d.norm(dim=-1, keepdim=True).clamp_min(1e-6)
         b1c = torch.zeros_like(b3d)
-        b1c[:, 0] = 1.0
+        b1c[:, 0] = math.cos(self.fixed_yaw_rad)
+        b1c[:, 1] = math.sin(self.fixed_yaw_rad)
         b2d = torch.linalg.cross(b3d, b1c, dim=-1)
         b2d = b2d / b2d.norm(dim=-1, keepdim=True).clamp_min(1e-6)
         b1d = torch.linalg.cross(b2d, b3d, dim=-1)
@@ -504,22 +508,38 @@ class SlungLoadEnv:
 
         err_mat = 0.5 * (R_d.transpose(-1, -2) @ R - R.transpose(-1, -2) @ R_d)
         e_R = torch.stack((err_mat[:, 2, 1], err_mat[:, 0, 2], err_mat[:, 1, 0]), dim=-1)
+        omega_des = (-self.kp_att * e_R).clamp(-self.max_body_rate, self.max_body_rate)
+        return T_d, omega_des
 
-        kR = self.backend.att_kR
+    def _inner_rate_mixer_400hz(
+        self,
+        T_d: torch.Tensor,
+        omega_des: torch.Tensor,
+        R: torch.Tensor,
+        omega_w: torch.Tensor,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        """400 Hz Pixhawk native body-rate controller + X-mixer tracking held 50 Hz (T_d, omega_des)."""
+        omega_b = (R.transpose(-1, -2) @ omega_w[..., None]).squeeze(-1)
         kW = self.backend.att_kW
-        tau_d = -kR * e_R - kW * omega_b + torch.linalg.cross(
+        tau_d = kW * (omega_des - omega_b) + torch.linalg.cross(
             omega_b, self.backend.inertia * omega_b, dim=-1
         )
-
         wrench = torch.cat((T_d[:, None], tau_d), dim=-1)
         f_motor = (self.backend.B_inv @ wrench[..., None]).squeeze(-1)
         f_lim = self.backend.max_motor_thrust
         sat_flag = ((f_motor <= 0.02) | (f_motor >= f_lim - 0.02)).float().mean(dim=-1)
         u_raw = (f_motor.clamp(0.0, f_lim) / f_lim).sqrt()
+        return u_raw, sat_flag
+
+    def _inner_attitude_mixer(self, a_cmd: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Single-tick SO(3) wrapper retained for backwards compatibility."""
+        T_d, omega_des = self._compute_body_rate_setpoint(a_cmd)
+        R = rotation(self.backend.drone.get_quat())
+        omega_w = self.backend.drone.get_ang()
+        u_raw, sat_flag = self._inner_rate_mixer_400hz(T_d, omega_des, R, omega_w)
         lo = (self.motors - self.motor_max_delta).clamp(0.0, 1.0)
         hi = (self.motors + self.motor_max_delta).clamp(0.0, 1.0)
-        u_motor = u_raw.clamp(lo, hi)
-        return u_motor, sat_flag
+        return u_raw.clamp(lo, hi), sat_flag
 
     def get_state_dict(self) -> Dict[str, torch.Tensor]:
         pq = self.backend.drone.get_pos()

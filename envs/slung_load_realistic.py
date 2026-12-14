@@ -196,10 +196,13 @@ class RealisticSlungEnv(SlungLoadEnv):
         if "_qhd_filt" in state:
             self._qhd_filt = state["_qhd_filt"].clone()
 
-    def _step_realistic_substeps(self, u_cmd: torch.Tensor, active: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def _step_realistic_substeps(
+        self, T_d: torch.Tensor, omega_des: torch.Tensor, active: torch.Tensor
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         t_min = torch.full((self.num_envs,), 1e9, device=self.device)
         t_sum = torch.zeros((self.num_envs,), device=self.device)
         r_max = torch.zeros((self.num_envs,), device=self.device)
+        sat_sum = torch.zeros((self.num_envs,), device=self.device)
         L = self.L
         dt_p = self.backend.dt_phys
         alpha_up = (1.0 - torch.exp(-dt_p / self.motor_tau.clamp_min(1e-4)))[:, None]
@@ -208,11 +211,6 @@ class RealisticSlungEnv(SlungLoadEnv):
         wind_cur = self.wind_mean + self.wind_gust
 
         for _ in range(self.backend.substeps):
-            alpha_m = torch.where(u_cmd >= self.motor_u_phys, alpha_up, alpha_dn)
-            u_next = self.motor_u_phys + alpha_m * (u_cmd - self.motor_u_phys)
-            self.motor_u_phys = torch.where(active[:, None], u_next.clamp(0.0, 1.0), torch.zeros_like(u_next))
-            rpm_eff = _MAX_RPM * self.motor_u_phys * eff_sqrt
-
             pq = self.backend.drone.get_pos()
             vq = self.backend.drone.get_vel()
             q = self.backend.drone.get_quat()
@@ -220,6 +218,17 @@ class RealisticSlungEnv(SlungLoadEnv):
             omega_w = self.backend.drone.get_ang()
             pp = self.backend.payload.get_pos()
             vp = self.backend.payload.get_vel()
+
+            # 400 Hz Pixhawk native body-rate loop + X-mixer tracking held 50 Hz (T_d, omega_des)
+            u_cmd, sat_sub = self._inner_rate_mixer_400hz(T_d, omega_des, R, omega_w)
+            u_cmd = torch.where(active[:, None], u_cmd, torch.zeros_like(u_cmd))
+            sat_sum = sat_sum + sat_sub
+            self.motors = torch.where(active[:, None], u_cmd, self.motors)
+
+            alpha_m = torch.where(u_cmd >= self.motor_u_phys, alpha_up, alpha_dn)
+            u_next = self.motor_u_phys + alpha_m * (u_cmd - self.motor_u_phys)
+            self.motor_u_phys = torch.where(active[:, None], u_next.clamp(0.0, 1.0), torch.zeros_like(u_next))
+            rpm_eff = _MAX_RPM * self.motor_u_phys * eff_sqrt
 
             r_hook_w = -self.hook_offset_m * R[:, :, 2]
             p_hook = pq + r_hook_w
@@ -254,7 +263,7 @@ class RealisticSlungEnv(SlungLoadEnv):
             t_sum = t_sum + Ts
             r_max = torch.maximum(r_max, r.squeeze(-1))
 
-        return t_min, t_sum / self.backend.substeps, r_max
+        return t_min, t_sum / self.backend.substeps, r_max, sat_sum / self.backend.substeps
 
     def get_state_dict(self) -> Dict[str, torch.Tensor]:
         s = super().get_state_dict()
@@ -343,11 +352,9 @@ class RealisticSlungEnv(SlungLoadEnv):
         else:
             self.wind_gust[:, :2] = decay * self.wind_gust[:, :2]
 
-        u_motor, sat_flag = self._inner_attitude_mixer(a_applied)
-        u_motor = torch.where(active_before[:, None], u_motor, torch.zeros_like(u_motor))
-        self.motors = torch.where(active_before[:, None], u_motor, self.motors)
-
-        t_min, t_mean, r_max = self._step_realistic_substeps(u_motor, active_before)
+        # 50 Hz Body-Rate + Collective Thrust setpoint -> tracked by 400 Hz Pixhawk rate inner loop
+        T_d, omega_des = self._compute_body_rate_setpoint(a_applied)
+        t_min, t_mean, r_max, sat_flag = self._step_realistic_substeps(T_d, omega_des, active_before)
         self.last_tension = torch.where(active_before, t_mean, self.last_tension)
         self.last_cable_len = torch.where(active_before, r_max, self.last_cable_len)
         self.last_motor_sat = torch.where(active_before, sat_flag, self.last_motor_sat)
@@ -467,9 +474,9 @@ class RealisticSlungEnv(SlungLoadEnv):
 
 def attach_fixed_yaw(env_obj: SlungLoadEnv, yaw_rad: float) -> None:
     """Configure an env instance to initialize and track an arbitrary fixed heading angle `yaw_rad`."""
-    cy, sy = math.cos(yaw_rad), math.sin(yaw_rad)
     q_yaw = torch.tensor([math.cos(0.5 * yaw_rad), 0.0, 0.0, math.sin(0.5 * yaw_rad)], device=env_obj.device)
     orig_reset = env_obj.reset
+    env_obj.fixed_yaw_rad = float(yaw_rad)
 
     def _reset_yaw(mask=None, masses=None, init_pos_noise=0.0):
         orig_reset(mask=mask, masses=masses, init_pos_noise=init_pos_noise)
@@ -480,43 +487,4 @@ def attach_fixed_yaw(env_obj: SlungLoadEnv, yaw_rad: float) -> None:
         env_obj.backend.drone.set_quat(q_all, zero_velocity=False)
         return env_obj.get_observations()
 
-    def _mixer_yaw(a_cmd: torch.Tensor):
-        q = env_obj.backend.drone.get_quat()
-        R = rotation(q)
-        omega_w = env_obj.backend.drone.get_ang()
-        omega_b = (R.transpose(-1, -2) @ omega_w[..., None]).squeeze(-1)
-
-        F_d = env_obj.m_nom * torch.stack((a_cmd[:, 0], a_cmd[:, 1], a_cmd[:, 2] + env_obj.g), dim=-1)
-        F_dz = F_d[:, 2].clamp_min(0.25 * env_obj.m_nom * env_obj.g)
-        F_xy = F_d[:, :2]
-        xy_norm = F_xy.norm(dim=-1, keepdim=True).clamp_min(1e-6)
-        scale = torch.minimum(torch.ones_like(xy_norm), F_dz[:, None] / xy_norm)
-        F_d = torch.cat((F_xy * scale, F_dz[:, None]), dim=-1)
-
-        b3 = R[:, :, 2]
-        max_mt = float(getattr(env_obj, "max_motor_thrust", _MAX_MOTOR_THRUST))
-        T_d = (F_d * b3).sum(dim=-1).clamp(1.0, 4.0 * max_mt)
-        b3d = F_d / F_d.norm(dim=-1, keepdim=True).clamp_min(1e-6)
-        b1c = torch.zeros_like(b3d)
-        b1c[:, 0] = cy
-        b1c[:, 1] = sy
-        b2d = torch.linalg.cross(b3d, b1c, dim=-1)
-        b2d = b2d / b2d.norm(dim=-1, keepdim=True).clamp_min(1e-6)
-        b1d = torch.linalg.cross(b2d, b3d, dim=-1)
-        R_d = torch.stack((b1d, b2d, b3d), dim=-1)
-
-        err_mat = 0.5 * (R_d.transpose(-1, -2) @ R - R.transpose(-1, -2) @ R_d)
-        e_R = torch.stack((err_mat[:, 2, 1], err_mat[:, 0, 2], err_mat[:, 1, 0]), dim=-1)
-        kR = getattr(env_obj, "att_kR", torch.tensor([1.8, 1.8, 0.5], device=env_obj.device))
-        kW = getattr(env_obj, "att_kW", torch.tensor([0.32, 0.32, 0.14], device=env_obj.device))
-        tau_d = -kR * e_R - kW * omega_b + torch.linalg.cross(omega_b, env_obj.backend.inertia * omega_b, dim=-1)
-        wrench = torch.cat((T_d[:, None], tau_d), dim=-1)
-        f_motor = (env_obj.backend.B_inv @ wrench[..., None]).squeeze(-1)
-        sat_flag = ((f_motor <= 0.02) | (f_motor >= max_mt - 0.02)).float().mean(dim=-1)
-        u_raw = (f_motor.clamp(0.0, max_mt) / max_mt).sqrt()
-        lo = (env_obj.motors - env_obj.motor_max_delta).clamp(0.0, 1.0)
-        hi = (env_obj.motors + env_obj.motor_max_delta).clamp(0.0, 1.0)
-        return u_raw.clamp(lo, hi), sat_flag
-
     env_obj.reset = _reset_yaw
-    env_obj._inner_attitude_mixer = _mixer_yaw
