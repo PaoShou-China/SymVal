@@ -64,3 +64,32 @@ PYTHONPATH=. python deploy/export_onnx.py --ckpt runs/f330_full/ckpts/rel_tilt_s
     --cfg configs/airframes/dji_f330_06m.json --out-dir deploy/onnx_models/f330
 bash deploy/gazebo/run_gazebo_demo.sh
 ```
+
+---
+
+## Minimal Real-World Flight Plan (F330 + Indoor Mocap, ~Half-Day)
+
+Designed to validate the paper's core claims with **minimal flight workload (~15–18 total flights)**—no retuning between trials.
+
+### 1. Pre-Flight Checklist (Bench, 15 min)
+- **Hardware**: F330 X-quad (`~0.85 kg`), `L = 0.60 m` cable, `h = 4 cm` under-belly hook, Pixhawk (400 Hz inner loop), 200 Hz OptiTrack/Vicon markers on both quadrotor and payload.
+- **Safety**: Takeoff & landing always in **Pixhawk native Position mode**; switch to ROS 2 Offboard (`deploy/ros2_px4_node.py`, 50 Hz split-ONNX) only after stable hover. Built-in `100 ms` watchdog + geofence/tilt/swing guard auto-reverts to Pixhawk Hold.
+- **Latency benchmark (no flying)**: Run `deploy/onnx_runtime.py` for 1,000 steps on the onboard computer to log p50/p95 CPU latency.
+
+### 2. Core Flight Matrix (3 Tests Only, `N = 3` Trials Each)
+
+| # | Flight Test | Payload / Setup | Controllers | Flights | What It Proves (for Fig. 7) |
+|---|---|---|---|---:|---|
+| **1** | **180° Reversal (Hero)** | Heavy unseen (`~0.40–0.45 kg`), `L = 0.60 m` | `LQR–Flat` vs. `SymVal` | **6** | Fixed-camera strobe photo + mocap `\|e_p(t)\|`, `θ(t)` return-swing reduction |
+| **2** | **Blind Payload Swap** | Light (`~0.15 kg`) & Heavy (`~0.45 kg`), straight `3 m` | `SymVal` (frozen) + `LQR–Flat` (heavy) | **6** | Zero-retuning unknown-mass generalization |
+| **3** | **Hover + Fan Gust** | `~0.35–0.45 kg`, box fan (`~2.5–3.0 m/s` lateral) | `LQR–Flat` vs. `SymVal` | **4–6** | Peak lateral excursion `\|e_y\|` & swing damping under wind |
+| *(Opt.)* | *Cable Swap* | *Swap to `L = 0.90 m`, straight `3 m`* | *`SymVal` (Raw, zero retrain)* | *2–3* | *Zero-retraining cable-length transfer (only if time permits)* |
+
+### 3. One-Command Log Parsing
+```bash
+# Start 50 Hz ROS 2 Offboard node (switches cleanly from Pixhawk Position hover)
+source /opt/ros/humble/setup.bash && python3 deploy/ros2_px4_node.py
+
+# Parse mocap/PX4 flight CSVs -> RMSE, overshoot, settling time, max swing & paper plots
+PYTHONPATH=. python deploy/parse_flight_log.py path/to/flight_log.csv --out-dir runs/real_flight_parsed
+```
