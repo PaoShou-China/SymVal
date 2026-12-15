@@ -70,13 +70,29 @@ bash deploy/gazebo/run_gazebo_demo.sh
 
 ---
 
-## Minimal Real-World Flight Plan (F330 + Indoor Mocap, ~Half-Day)
+## Real-to-Sim-to-Real Workflow & Minimal Flight Plan (F330 + Indoor Mocap, ~Half-Day)
 
-Designed for **clean baseline comparisons without heavy hardware ablations** (~24 flights total, zero retuning). All 8-loss, $D_4$, horizon, and knot ablations remain in 5-seed simulation; hardware focuses strictly on comparing **3 controllers**—**`LQR–Flat`** (nominal baseline), **`L1–LQR`** (classical adaptive), and **`SymVal`** (ours)—switched via a single CLI flag.
+Our deployment pipeline closes the **Real → Sim → Real** loop in three minimal steps (~24 payload flights total, zero retuning, no heavy hardware ablations):
 
-### 1. Pre-Flight Checklist (Bench, 15 min)
-- **Hardware**: F330 X-quad (`~0.85 kg`), `L = 0.60 m` cable, `h = 4 cm` under-belly hook, Pixhawk (400 Hz inner loop), 200 Hz OptiTrack/Vicon markers on both quadrotor and payload.
-- **3 Must-Measure Physical Parameters** (update in `configs/airframes/dji_f330_06m.json` before takeoff):
+```text
+[1. Real → Sim (3 min empty-quad flight)]  deploy/sysid_f330.py
+       ↓ fits max_motor_thrust_N, drag_lin_q, drag_quad_q, motor_tau -> updates dji_f330_06m.json
+[2. Sim (Genesis 400 Hz CTBR inner loop)]  50 Hz (ω_des, T_d) + 400 Hz Pixhawk rate loop -> split-ONNX
+       ↓ zero-shot export (2.38 ms CPU, <1e-4 parity)
+[3. Sim → Real (50 Hz ROS 2 Offboard)]     deploy/ros2_px4_node.py -> Body-Rate + Thrust (FLU / FRD)
+```
+
+All 8-loss, $D_4$, horizon, and knot ablations remain in 5-seed simulation; hardware focuses strictly on comparing **3 controllers**—**`LQR–Flat`** (nominal baseline), **`L1–LQR`** (classical adaptive), and **`SymVal`** (ours)—switched via a single CLI flag.
+
+### 1. Real → Sim Calibration & Pre-Flight Checklist (Bench + 3 min Empty Flight)
+- **Hardware**: F330 X-quad (`~0.85 kg`), `L = 0.60 m` low-stretch cable (e.g., 1 mm Dyneema/Kevlar), `h = 4 cm` under-belly hook, Pixhawk (400 Hz inner rate loop), 200 Hz OptiTrack/Vicon markers on both quadrotor and payload.
+- **One-Command Empty-Quad System Identification (`deploy/sysid_f330.py`)**: Fly 30 s hover + 60 s figure-8 without payload to identify thrust scale, body-frame linear/quadratic rotor drag, and rate lag, feeding directly back into Genesis:
+  ```bash
+  python deploy/sysid_f330.py path/to/empty_flight.csv --quad-mass 0.85 \
+      --base-config configs/airframes/dji_f330_06m.json \
+      --out-config configs/airframes/dji_f330_sysid.json
+  ```
+- **3 Must-Measure Physical Parameters** (if calibrating manually in `configs/airframes/dji_f330_06m.json`):
   1. `quad_mass`: actual weighed airframe mass **including battery** (default `0.85 kg`).
   2. `cable_length`: actual physical hook-to-payload cable length `L` (default `0.60 m`).
   3. `max_motor_thrust_N`: calibrate from real hover throttle `hover_throttle` under nominal load `m_q + m_{p0}` so Offboard engage has zero altitude drop/jump:
