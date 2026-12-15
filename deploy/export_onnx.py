@@ -214,8 +214,8 @@ def export_symval_onnx(
 def main() -> None:
     ap = argparse.ArgumentParser(description="Export SymVal split ONNX models (1x History Encoder + KV-Cached Critic).")
     ap.add_argument("--ckpt", type=Path, default=REPO_ROOT / "runs/f330_full/ckpts/rel_tilt_seed11.pt")
-    ap.add_argument("--cfg", type=Path, default=REPO_ROOT / "configs/airframes/dji_f330_06m.json")
-    ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "deploy/onnx_models/f330")
+    ap.add_argument("--cfg", type=Path, default=REPO_ROOT / "configs/airframes/indoor_quad_06m.json")
+    ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "deploy/onnx_models/indoor_quad")
     ap.add_argument("--opset", type=int, default=17)
     ap.add_argument("--no-bench", action="store_true")
     args = ap.parse_args()

@@ -149,7 +149,7 @@ def parse_and_plot(csv_path: Path, out_dir: Path, make_plot: bool = True) -> dic
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Parse real F330 flight CSV logs into Table V metrics and Fig. 8 plots.")
+    ap = argparse.ArgumentParser(description="Parse real indoor quadrotor flight CSV logs into paper metrics and plots.")
     ap.add_argument("csv_path", type=Path, help="Input flight log CSV")
     ap.add_argument("--out-dir", type=Path, default=Path("runs/real_flight_parsed"))
     ap.add_argument("--no-plot", action="store_true")

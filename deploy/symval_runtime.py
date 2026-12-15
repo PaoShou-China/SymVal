@@ -178,7 +178,7 @@ class SymValDeployController:
 
     def __init__(
         self,
-        cfg_path: str | Path = REPO_ROOT / "configs/airframes/dji_f330_06m.json",
+        cfg_path: str | Path = REPO_ROOT / "configs/airframes/indoor_quad_06m.json",
         ckpt_path: Optional[str | Path] = REPO_ROOT / "runs/f330_full/ckpts/rel_tilt_seed11.pt",
         planner: str = "cem",
         device: str = "cuda",
@@ -504,7 +504,7 @@ def main() -> None:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=5555)
     ap.add_argument("--planner", default="cem", choices=["lqr_flat", "mppi", "hybrid", "cem"])
-    ap.add_argument("--cfg", default=str(REPO_ROOT / "configs/airframes/dji_f330_06m.json"))
+    ap.add_argument("--cfg", default=str(REPO_ROOT / "configs/airframes/indoor_quad_06m.json"))
     ap.add_argument("--ckpt", default=str(REPO_ROOT / "runs/f330_full/ckpts/rel_tilt_seed11.pt"))
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--cable-length", type=float, default=None)

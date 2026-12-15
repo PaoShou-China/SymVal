@@ -10,12 +10,12 @@ Fits real flight-log data to the exact physical parameters used in `envs/slung_l
 
 Usage:
   # Self-test on synthetic flight data (verifies <1% parameter recovery)
-  python deploy/sysid_f330.py --self-test
+  python deploy/sysid_quad.py --self-test
 
   # Fit real mocap+PX4 CSV and write directly into a Genesis airframe JSON
-  python deploy/sysid_f330.py path/to/empty_flight.csv --quad-mass 0.85 \
-      --base-config configs/airframes/dji_f330_06m.json \
-      --out-config configs/airframes/dji_f330_sysid.json
+  python deploy/sysid_quad.py path/to/empty_flight.csv --quad-mass 0.85 \
+      --base-config configs/airframes/indoor_quad_06m.json \
+      --out-config configs/airframes/indoor_quad_sysid.json
 """
 from __future__ import annotations
 
@@ -181,7 +181,7 @@ def load_flight_csv(path: Path) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.
 
 
 def run_self_test() -> None:
-    """Verify <2% parameter recovery on synthetic 200 Hz F330 figure-8 flight data."""
+    """Verify <2% parameter recovery on synthetic 200 Hz indoor-quad figure-8 flight data."""
     dt = 0.005
     t = np.arange(0.0, 20.0, dt)
     N = len(t)
