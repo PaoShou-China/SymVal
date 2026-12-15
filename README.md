@@ -3,13 +3,13 @@
 [![Project Page](https://img.shields.io/badge/Project_Page-GitHub_Pages-1e3a8a?style=flat-square)](https://paoshou-china.github.io/SymVal/)
 [![Code](https://img.shields.io/badge/Code-50Hz_ROS2_&_ONNX-334155?style=flat-square)](https://github.com/PaoShou-China/SymVal)
 
-Code, verification suite, deployment tools, and complete 5-seed simulation results for **SymVal**, a rollout-free predictive controller for agile quadrotor slung-load transport under unknown payload mass, actuator lag, unilateral cable tension, and wind gusts.
+Code, verification suite, deployment tools, and complete 5-seed simulation results for a rollout-free predictive controller for agile quadrotor slung-load transport under unknown payload mass, actuator lag, unilateral cable tension, and wind gusts.
 
 ---
 
 ## Core Idea (50 Hz Control Loop)
 
-Instead of rolling out dynamics step-by-step online, SymVal scores candidate residual acceleration sequences directly atop a nominal **CARE LQR–Flatness** baseline controller:
+Instead of rolling out dynamics step-by-step online, our controller scores candidate residual acceleration sequences directly atop a nominal **CARE LQR–Flatness** baseline controller:
 
 1. **Encode history once**: Pass the recent yaw-aligned observation window ($L_H = 32$, 34D) through a 2-layer Transformer once per step to form a shared $(K, V)$ cache.
 2. **Score candidates in parallel**: Evaluate $66$ spline residual sequences ($K = 6$ knots, $H = 64$ steps / $1.28\text{ s}$) via zero-copy cross-attention (`32` coarse + `32` refined + `2` re-scored means), reusing the same $(K, V)$ cache.
@@ -36,7 +36,7 @@ SymVal/
 
 ## Key 5-Seed Benchmark Results (50 Hz CTBR / 400 Hz Inner Rate Loop, OOD Payloads & Gusts)
 
-| Benchmark (5 Seeds, 320 OOD eps/task/seed) | Baseline / Reference | **SymVal (Ours)** | Source Log |
+| Benchmark (5 Seeds, 320 OOD eps/task/seed) | Baseline / Reference | **Ours** | Source Log |
 |---|---|---|---|
 | **10-Task OOD Success** (Table III) | LQR–Flat `69.2±1.5%` · DR-PPO `69.6±10.2%` | **`97.9 ± 0.8%`** | `ppo_5seed_10task.json` |
 | **5-Task Shared Maneuvers** (Table IV) | $\mathcal{L}_1$-LQR (tuned) `56.0%` · Hist-TF `83.2%` | **`97.5%`** MPPI · **`98.1%`** Hybrid · **`98.4%`** CEM | `weight_and_l1_audit.json` |
@@ -83,7 +83,7 @@ Our deployment pipeline closes the **Real → Sim → Real** loop in three minim
 [3. Sim → Real (50 Hz ROS 2 Offboard)]     deploy/ros2_px4_node.py -> Body-Rate + Thrust (FLU / FRD)
 ```
 
-All 8-loss, $D_4$, horizon, and knot ablations remain in 5-seed simulation; hardware focuses strictly on comparing **3 controllers**—**`LQR–Flat`** (nominal baseline), **`L1–LQR`** (classical adaptive), and **`SymVal`** (ours)—switched via a single CLI flag.
+All 8-loss, $D_4$, horizon, and knot ablations remain in 5-seed simulation; hardware focuses strictly on comparing **3 controllers**—**`LQR–Flat`** (nominal baseline), **`L1–LQR`** (classical adaptive), and **`Ours`**—switched via a single CLI flag.
 
 ### 1. Real → Sim Calibration & Pre-Flight Checklist (Bench + 3 min Empty Flight)
 - **Hardware**: X-quadrotor with low-stretch cable (e.g., 1 mm Dyneema/Kevlar), Pixhawk (400 Hz inner rate loop), and 200 Hz OptiTrack/Vicon markers on both quadrotor and payload.

@@ -416,12 +416,12 @@
         <img src="assets/fig_teaser.png" alt="SymVal agile slung-load reversal under unknown payload and wind gusts" />
         <figcaption>
           <strong>Agile 180&deg; Reversal Under Unknown Heavy Payload (0.52 kg) &amp; Gusts.</strong>
-          SymVal anticipates cable inertia during braking and cuts reverse overshoot by <strong>52%</strong> with zero online physics rollouts.
+          Our controller anticipates cable inertia during braking and cuts reverse overshoot by <strong>52%</strong> with zero online physics rollouts.
         </figcaption>
       </figure>
 
       <div class="tldr">
-        <strong>TL;DR:</strong> Instead of rolling out mismatched physics models online, <strong>SymVal</strong> encodes proprioceptive history <em>once per step</em> into a shared (K, V) cache and scores 66 candidate residual action sequences in <strong>2.39 ms</strong> atop a nominal LQR–Flatness controller with a 50 Hz CTBR / 400 Hz inner rate-loop interface—achieving <strong>97.9%</strong> 5-seed OOD success across unknown payloads, gusts, and unseen cable lengths.
+        <strong>TL;DR:</strong> Instead of rolling out mismatched physics models online, our controller encodes proprioceptive history <em>once per step</em> into a shared (K, V) cache and scores 66 candidate residual action sequences in <strong>2.39 ms</strong> atop a nominal LQR–Flatness controller with a 50 Hz CTBR / 400 Hz inner rate-loop interface—achieving <strong>97.9%</strong> 5-seed OOD success across unknown payloads, gusts, and unseen cable lengths.
       </div>
     </div>
   </section>
@@ -518,7 +518,7 @@
               <td>83.2</td>
             </tr>
             <tr class="highlight">
-              <td>SymVal — MPPI / Hybrid / CEM (Ours)</td>
+              <td>Ours — MPPI / Hybrid / CEM</td>
               <td>98.3</td>
               <td>97.5</td>
               <td>97.9 &plusmn; 0.8</td>
@@ -591,7 +591,7 @@
               <td>0%</td>
             </tr>
             <tr class="highlight">
-              <td>SymVal–MPPI (Rollout-Free, Ours)</td>
+              <td>Ours–MPPI (Rollout-Free)</td>
               <td>0.719</td>
               <td>1.81</td>
               <td>92.7</td>
@@ -658,7 +658,7 @@
 
   <footer>
     <div class="container">
-      SymVal · Code, 5-seed JSON logs, and ROS 2 / PX4 Real-to-Sim-to-Real deployment stack on
+      Code, 5-seed JSON logs, and ROS 2 / PX4 Real-to-Sim-to-Real deployment stack on
       <a href="https://github.com/PaoShou-China/SymVal" target="_blank" rel="noopener">GitHub</a>.
       (Click any figure to zoom.)
     </div>
