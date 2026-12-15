@@ -34,16 +34,17 @@ SymVal/
 
 ---
 
-## Key 5-Seed Benchmark Results (OOD Unknown Payloads & Wind Gusts)
+## Key 5-Seed Benchmark Results (50 Hz CTBR / 400 Hz Inner Rate Loop, OOD Payloads & Gusts)
 
 | Benchmark (5 Seeds, 320 OOD eps/task/seed) | Baseline / Reference | **SymVal (Ours)** | Source Log |
 |---|---|---|---|
-| **10-Task OOD Success** (Table III) | LQR–Flat `58.6±1.4%` · DR-PPO `74.1±1.8%` | **`98.6 ± 0.7%`** | `ppo_5seed_10task.json` |
-| **5-Task Shared Maneuvers** (Table IV) | $\mathcal{L}_1$-LQR `50.0%` · Hist-TF `80.3%` | **`98.2%`** MPPI · **`98.6%`** Hybrid · **`98.8%`** CEM | `f330_master_results.json` |
-| **8-Objective Loss Ablation** (U-Turn, Table V) | Components `47.8%` · RankNet `65.6%` | **`93.4–95.9%`** (signed relative-cost) | `reused/exp_b_results.json` |
-| **Rollout-MPC (3 Whip Tasks, 4-substep ODE)** | Nominal `52.0%` · Oracle `59.7%` · Learned-Dyn `87.8%` | **`94.1%`** ($\rho=0.696$, regret `1.97`) | `exp_a_fixed_rk4/exp_a_results.json` |
-| **Continuous Metrics & $D_4$** (Table VI) | LQR RMSE `0.473 m`, $\mathrm{CVaR}_{95}$ `46.0`, $\mathcal{E}_{\mathrm{sym}}$ `185.7` | RMSE **`0.427 m`**, $\mathrm{CVaR}_{95}$ **`37.0`**, $\mathcal{E}_{\mathrm{sym}}$ **`18.8`** | `reused/exp_efg_results.json` |
-| **Scoring Latency (66 Evals, $B=1$)** | RK2 Rollout `23.68 ms` p50 | **`2.47 ms`** RTX 3090 · **`2.38 ms`** 4t split-ONNX | `runtime_f330.json` |
+| **10-Task OOD Success** (Table III) | LQR–Flat `69.2±1.5%` · DR-PPO `69.6±10.2%` | **`97.9 ± 0.8%`** | `ppo_5seed_10task.json` |
+| **5-Task Shared Maneuvers** (Table IV) | $\mathcal{L}_1$-LQR (tuned) `56.0%` · Hist-TF `83.2%` | **`97.5%`** MPPI · **`98.1%`** Hybrid · **`98.4%`** CEM | `weight_and_l1_audit.json` |
+| **8-Objective Loss Ablation** (U-Turn, Table V) | Components `44.7%` · RankNet `60.0%` | **`89.1–96.1%`** (signed relative-cost) | `reused/exp_b_results.json` |
+| **Zero-Retraining Cost-Weight Sensitivity** | Unit `[1,1,1,1]`: `94.5%` | **`97.8–98.1%`** across `0.5×–2.0×` swing weight | `weight_and_l1_audit.json` |
+| **Rollout-MPC (3 Whip Tasks, 4-substep ODE)** | Nominal `53.0%` · Oracle `61.0%` · Learned-Dyn `87.5%` | **`92.7%`** ($\rho=0.719$, regret `1.81`) | `exp_a_fixed_rk4/exp_a_results.json` |
+| **Continuous Metrics & $D_4$** (Table VI) | LQR RMSE `0.466 m`, $\mathrm{CVaR}_{95}$ `45.0`, $\mathcal{E}_{\mathrm{sym}}$ `173.9` | RMSE **`0.420 m`**, $\mathrm{CVaR}_{95}$ **`36.4`**, $\mathcal{E}_{\mathrm{sym}}$ **`18.8`** | `reused/exp_efg_results.json` |
+| **Scoring Latency (66 Evals, $B=1$)** | RK2 Rollout `23.68 ms` p50 | **`2.32 ms`** RTX 3090 · **`2.39 ms`** 4t split-ONNX | `runtime_f330.json` |
 
 ---
 

@@ -390,20 +390,20 @@
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-val">98.6%</div>
+          <div class="kpi-val">97.9%</div>
           <div class="kpi-label">10-Task OOD Success</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val">2.38 ms</div>
+          <div class="kpi-val">2.39 ms</div>
           <div class="kpi-label">66-Eval Split-ONNX CPU</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val">94.1% vs 52.0%</div>
+          <div class="kpi-val">92.7% vs 53.0%</div>
           <div class="kpi-label">vs. Nominal Rollout-MPC</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val">2.5&times;</div>
-          <div class="kpi-label">Larger Mass–Wind Envelope</div>
+          <div class="kpi-val">9.3&times; Lower</div>
+          <div class="kpi-label">D4 Symmetry Error</div>
         </div>
       </div>
     </div>
@@ -421,7 +421,7 @@
       </figure>
 
       <div class="tldr">
-        <strong>TL;DR:</strong> Instead of rolling out mismatched physics models online, <strong>SymVal</strong> encodes proprioceptive history <em>once per step</em> into a shared (K, V) cache and scores 66 candidate residual action sequences in <strong>2.38 ms</strong> atop a nominal LQR–Flatness controller—achieving <strong>98.6%</strong> 5-seed OOD success across unknown payloads, gusts, and unseen cable lengths.
+        <strong>TL;DR:</strong> Instead of rolling out mismatched physics models online, <strong>SymVal</strong> encodes proprioceptive history <em>once per step</em> into a shared (K, V) cache and scores 66 candidate residual action sequences in <strong>2.39 ms</strong> atop a nominal LQR–Flatness controller with a 50 Hz CTBR / 400 Hz inner rate-loop interface—achieving <strong>97.9%</strong> 5-seed OOD success across unknown payloads, gusts, and unseen cable lengths.
       </div>
     </div>
   </section>
@@ -491,23 +491,23 @@
           <tbody>
             <tr>
               <td>LQR–Flatness (Baseline)</td>
-              <td>64.4 &plusmn; 1.6</td>
-              <td>52.8 &plusmn; 1.5</td>
-              <td>58.6 &plusmn; 1.4</td>
-              <td>52.3 &plusmn; 1.2</td>
+              <td>74.6</td>
+              <td>63.9</td>
+              <td>69.2 &plusmn; 1.5</td>
+              <td>—</td>
             </tr>
             <tr>
-              <td>L1–LQR (Classical Adaptive)</td>
+              <td>L1–LQR (Bandwidth-Tuned Adaptive)</td>
               <td>—</td>
               <td>—</td>
               <td>—</td>
-              <td>50.0 &plusmn; 1.4</td>
+              <td>56.0</td>
             </tr>
             <tr>
               <td>DR-PPO (5-Seed RL)</td>
-              <td>76.7 &plusmn; 1.9</td>
-              <td>71.6 &plusmn; 2.1</td>
-              <td>74.1 &plusmn; 1.8</td>
+              <td>72.7 &plusmn; 8.7</td>
+              <td>66.5 &plusmn; 11.7</td>
+              <td>69.6 &plusmn; 10.2</td>
               <td>—</td>
             </tr>
             <tr>
@@ -515,14 +515,14 @@
               <td>—</td>
               <td>—</td>
               <td>—</td>
-              <td>80.3 &plusmn; 1.1</td>
+              <td>83.2</td>
             </tr>
             <tr class="highlight">
               <td>SymVal — MPPI / Hybrid / CEM (Ours)</td>
-              <td>99.4 &plusmn; 0.4</td>
-              <td>97.8 &plusmn; 1.0</td>
-              <td>98.6 &plusmn; 0.7</td>
-              <td>98.2 / 98.6 / 98.8</td>
+              <td>98.3</td>
+              <td>97.5</td>
+              <td>97.9 &plusmn; 0.8</td>
+              <td>97.5 / 98.1 / 98.4</td>
             </tr>
           </tbody>
         </table>
@@ -560,42 +560,42 @@
           <tbody>
             <tr>
               <td>Nominal Rollout-MPPI (4-substep ODE)</td>
-              <td>0.184</td>
-              <td>4.89</td>
-              <td>52.0</td>
-              <td>138.4 ms</td>
+              <td>0.212</td>
+              <td>4.64</td>
+              <td>53.0</td>
+              <td>356.9 ms</td>
               <td>100%</td>
             </tr>
             <tr>
               <td>Oracle Taut-ODE Rollout-MPPI (true mass)</td>
-              <td>0.219</td>
-              <td>4.62</td>
-              <td>59.7</td>
-              <td>136.9 ms</td>
+              <td>0.224</td>
+              <td>4.66</td>
+              <td>61.0</td>
+              <td>356.9 ms</td>
               <td>100%</td>
             </tr>
             <tr>
               <td>Adaptive Rollout-MPPI (online mass est.)</td>
-              <td>0.271</td>
-              <td>4.35</td>
-              <td>70.9</td>
-              <td>141.2 ms</td>
+              <td>0.058</td>
+              <td>5.73</td>
+              <td>71.4</td>
+              <td>356.9 ms</td>
               <td>100%</td>
             </tr>
             <tr>
               <td>Learned-Dynamics Rollout-MPPI</td>
               <td>0.445</td>
-              <td>3.71</td>
-              <td>87.8</td>
-              <td>5.58 ms</td>
+              <td>3.58</td>
+              <td>87.5</td>
+              <td>5.68 ms</td>
               <td>0%</td>
             </tr>
             <tr class="highlight">
               <td>SymVal–MPPI (Rollout-Free, Ours)</td>
-              <td>0.696</td>
-              <td>1.97</td>
-              <td>94.1</td>
-              <td>5.41 ms</td>
+              <td>0.719</td>
+              <td>1.81</td>
+              <td>92.7</td>
+              <td>5.48 ms</td>
               <td>0%</td>
             </tr>
           </tbody>
