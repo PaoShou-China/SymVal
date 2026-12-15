@@ -22,7 +22,7 @@ Instead of rolling out dynamics step-by-step online, SymVal scores candidate res
 
 ```text
 SymVal/
-├── configs/airframes/     # Compact indoor quadrotor config (indoor_quad_06m.json) + 7 presets
+├── configs/airframes/     # Configurable quadrotor presets (indoor_quad_06m.json + 7 presets)
 ├── envs/                  # Hardened Genesis slung-load env (lag, delay, hook torque, wind, downwash)
 ├── mbrl/                  # CrossAttnSequenceValueNet, LQR-Flatness baseline, MPPI/Hybrid/CEM, D4, Froude
 ├── scripts/               # 5-seed benchmark, ablation, rollout-MPC, and P0/B0/S3 verification scripts
@@ -34,7 +34,7 @@ SymVal/
 
 ---
 
-## Key 5-Seed Indoor Quadrotor Results (`0.85 kg`, `L0 = 0.60 m`, OOD masses `{0.06, 0.09, 0.50, 0.55} kg`)
+## Key 5-Seed Benchmark Results (OOD Unknown Payloads & Wind Gusts)
 
 | Benchmark (5 Seeds, 320 OOD eps/task/seed) | Baseline / Reference | **SymVal (Ours)** | Source Log |
 |---|---|---|---|
@@ -70,7 +70,7 @@ bash deploy/gazebo/run_gazebo_demo.sh
 
 ---
 
-## Real-to-Sim-to-Real Workflow & Minimal Flight Plan (Compact Indoor Quadrotor + Mocap, ~Half-Day)
+## Real-to-Sim-to-Real Workflow & Minimal Flight Plan (Quadrotor + Mocap, ~Half-Day)
 
 Our deployment pipeline closes the **Real → Sim → Real** loop in three minimal steps (~24 payload flights total, zero retuning, no heavy hardware ablations):
 
@@ -85,7 +85,7 @@ Our deployment pipeline closes the **Real → Sim → Real** loop in three minim
 All 8-loss, $D_4$, horizon, and knot ablations remain in 5-seed simulation; hardware focuses strictly on comparing **3 controllers**—**`LQR–Flat`** (nominal baseline), **`L1–LQR`** (classical adaptive), and **`SymVal`** (ours)—switched via a single CLI flag.
 
 ### 1. Real → Sim Calibration & Pre-Flight Checklist (Bench + 3 min Empty Flight)
-- **Hardware**: Compact 330 mm-class X-quadrotor (`~0.85 kg`), `L = 0.60 m` low-stretch cable (e.g., 1 mm Dyneema/Kevlar), `h = 4 cm` under-belly hook, Pixhawk (400 Hz inner rate loop), 200 Hz OptiTrack/Vicon markers on both quadrotor and payload.
+- **Hardware**: X-quadrotor with low-stretch cable (e.g., 1 mm Dyneema/Kevlar), Pixhawk (400 Hz inner rate loop), and 200 Hz OptiTrack/Vicon markers on both quadrotor and payload.
 - **One-Command Empty-Quad System Identification (`deploy/sysid_quad.py`)**: Fly 30 s hover + 60 s figure-8 without payload to identify thrust scale, body-frame linear/quadratic rotor drag, and rate lag, feeding directly back into Genesis:
   ```bash
   python deploy/sysid_quad.py path/to/empty_flight.csv --quad-mass 0.85 \
