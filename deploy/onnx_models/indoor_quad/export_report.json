@@ -1,0 +1,15 @@
+{
+  "ckpt": "runs/f330_full/ckpts/rel_tilt_seed11.pt",
+  "cfg": "configs/airframes/dji_f330_06m.json",
+  "history_encoder_onnx": "deploy/onnx_models/f330/history_encoder.onnx",
+  "value_critic_kv_onnx": "deploy/onnx_models/f330/value_critic_kv.onnx",
+  "encoder_kb": 1403.7,
+  "critic_kb": 1516.6,
+  "opset": 17,
+  "parity_max_abs_err_J": 0.0003662109375,
+  "parity_max_abs_err_pfail": 6.538076854475309e-16,
+  "ort_cpu_1t_p50_ms": 3.537,
+  "ort_cpu_1t_p95_ms": 3.559,
+  "ort_cpu_4t_p50_ms": 2.385,
+  "ort_cpu_4t_p95_ms": 2.413
+}

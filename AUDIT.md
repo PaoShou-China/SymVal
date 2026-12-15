@@ -29,3 +29,17 @@ This document records the independent pre-revision audit of the `SymVal` codebas
   - $\widehat{J}_\theta$ decomposition, $c_u(\Delta U)$, $\mathcal{L}_{\text{diff}}$, $D_4$ group action, and 5-state CARE LQR all match code.
   - `Rel-KL-TILT` code additionally z-scores/clamps EMA regret to `[-3, 4]` and enforces `KL(q||u) <= 0.15` on the mixed distribution `q_mix = 0.5*q* + 0.5*u`.
 - **Frozen protocol integrity**: `configs/slung_load.json` and `docs/ACCEPTANCE.md` remain untouched.
+
+---
+
+## 3. Final 400 Hz CTBR Retraining & Resolution Audit (2026-12-15)
+
+All simulation environments (`envs/slung_load.py`, `envs/slung_load_realistic.py`) were aligned to a **50 Hz collective-thrust/body-rate (CTBR) setpoint + 400 Hz onboard body-rate inner loop** (`kp_att = [6.5, 6.5, 3.0]`, `±6 rad/s` clamp, verified `0.00e+00` snapshot determinism error), and the complete 8-stage 5-seed suite was re-run in an isolated directory (`~/SymVal_bodyrate`, preserving all legacy logs):
+
+- **Table III (10-task OOD, 5 seeds × 320 eps)**: LQR–Flat `69.2 ± 1.5%`, DR-PPO (full 5 seeds) `69.6 ± 10.2%`, Uniform `97.8 ± 0.5%`, **Ours `97.9 ± 0.8%`**.
+- **Table IV (5-task shared, 5 seeds)**: Bandwidth-tuned $\mathcal{L}_1$-LQR (`omega_c = 1.5 rad/s` selected via sweep over `[1.5, 12]`) `56.0%`, Hist-TF `83.2%`, **Ours `97.5%` (MPPI) / `98.1%` (Hybrid) / `98.4%` (CEM)**.
+- **Table V (8-objective loss ablation, 5 seeds × 300 ep)**: Scalar `46.9%`, Components `44.7%`, RankNet `60.0%` (`RelMAE = 193.5`), signed relative-cost variants **`89.1–96.1%`**.
+- **Zero-retraining cost-weight sensitivity (5 seeds, U-Turn)**: Swing `0.5× → 1× → 2×` maintains **`97.9% / 98.1% / 97.8%`** while monotonically trading RMSE (`0.263 → 0.272 → 0.285 m`) vs. peak swing (`43.0° → 41.6° → 40.8°`); unit `[1,1,1,1]` retains **`94.5%`**.
+- **Proposition 1 bound audit (`3,280` held-out pools)**: **`0`** algebraic violations (`2.65%` worse-than-zero, `71.4%` non-zero acceptance, `3.72%` conditional deterioration).
+- **Real-only figures & single-airframe consistency**: Replaced synthetic `No-KV` latency multipliers in `Fig. 9(b)` with real synchronized RTX 3090 timings (`B = 1, 16, 64`); removed the legacy `1.0 kg` Gazebo sentence from the `0.85 kg` paper body; removed all method-acronym (`SymVal`) and airframe-brand (`F330`) strings from `main.pdf` (`0` remaining).
+
