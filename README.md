@@ -1,4 +1,4 @@
-# SymVal: Learning Closed-Loop Cost Differences for Quadrotor Transport with Unknown Payload Mass
+# Rollout-Free Predictive Control for Quadrotor Slung-Load Transport via Closed-Loop Cost-Difference Learning
 
 [![Project Page](https://img.shields.io/badge/Project_Page-GitHub_Pages-1e3a8a?style=flat-square)](https://paoshou-china.github.io/SymVal/)
 [![Code](https://img.shields.io/badge/Code-50Hz_ROS2_&_ONNX-334155?style=flat-square)](https://github.com/PaoShou-China/SymVal)
