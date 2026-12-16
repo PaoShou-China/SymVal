@@ -1,53 +1,53 @@
 {
   "weight_sensitivity_uturn_5seed": {
     "default_bryson": {
-      "succ_mean": 98.06,
-      "succ_std": 1.11,
+      "succ_mean": 98.81,
+      "succ_std": 0.94,
       "rmse_m": 0.272,
-      "max_swing_deg": 41.63,
-      "effort": 115.6
+      "max_swing_deg": 41.24,
+      "effort": 115.5
     },
     "equal_unit": {
-      "succ_mean": 94.5,
-      "succ_std": 2.0,
-      "rmse_m": 0.287,
-      "max_swing_deg": 41.46,
-      "effort": 110.6
+      "succ_mean": 95.19,
+      "succ_std": 1.46,
+      "rmse_m": 0.288,
+      "max_swing_deg": 40.92,
+      "effort": 111.5
     },
     "swing_0.5x": {
-      "succ_mean": 97.94,
-      "succ_std": 0.7,
+      "succ_mean": 98.25,
+      "succ_std": 0.64,
       "rmse_m": 0.263,
-      "max_swing_deg": 43.02,
-      "effort": 118.4
+      "max_swing_deg": 42.59,
+      "effort": 118.1
     },
     "swing_2.0x": {
-      "succ_mean": 97.75,
-      "succ_std": 1.22,
-      "rmse_m": 0.285,
-      "max_swing_deg": 40.77,
-      "effort": 113.7
+      "succ_mean": 98.19,
+      "succ_std": 0.91,
+      "rmse_m": 0.284,
+      "max_swing_deg": 40.4,
+      "effort": 114.0
     },
     "pos_2.0x": {
-      "succ_mean": 98.94,
-      "succ_std": 0.76,
+      "succ_mean": 99.06,
+      "succ_std": 0.52,
       "rmse_m": 0.261,
-      "max_swing_deg": 43.0,
-      "effort": 118.4
+      "max_swing_deg": 42.59,
+      "effort": 117.9
     },
     "action_3.0x": {
-      "succ_mean": 95.19,
-      "succ_std": 1.55,
-      "rmse_m": 0.276,
-      "max_swing_deg": 41.64,
+      "succ_mean": 96.88,
+      "succ_std": 0.63,
+      "rmse_m": 0.275,
+      "max_swing_deg": 41.29,
       "effort": 116.3
     }
   },
   "l1_bandwidth_sweep": {
-    "a5.0_w1.5_c2.0": 47.5,
+    "a5.0_w1.5_c2.0": 46.88,
     "a5.0_w2.5_c2.5": 40.31,
     "a5.0_w4.0_c2.5": 19.38,
-    "a8.0_w6.0_c3.0": 1.56,
+    "a8.0_w6.0_c3.0": 0.94,
     "a10.0_w12.0_c3.5": 0.0
   },
   "l1_best_params": {
@@ -57,26 +57,26 @@
   },
   "l1_tuned_5task_5seed": {
     "straight_ood": {
-      "mean": 51.31,
-      "std": 2.67
+      "mean": 51.44,
+      "std": 2.98
     },
     "turn_ood": {
-      "mean": 68.25,
-      "std": 2.8
+      "mean": 68.31,
+      "std": 3.29
     },
     "whip_4m_1.6s": {
-      "mean": 63.0,
-      "std": 3.05
+      "mean": 63.75,
+      "std": 2.29
     },
     "whip_uturn_180deg": {
-      "mean": 36.38,
-      "std": 1.71
+      "mean": 37.0,
+      "std": 2.61
     },
     "whip_climb_3d": {
-      "mean": 60.81,
-      "std": 3.24
+      "mean": 60.75,
+      "std": 3.65
     },
-    "mean_5task": 55.95
+    "mean_5task": 56.25
   },
-  "elapsed_s": 852.0
+  "elapsed_s": 859.7
 }

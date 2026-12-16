@@ -121,16 +121,27 @@ def _make_f330_env(
     wide_train: bool = False,
     enable_gust: bool = True,
     enable_noise: bool = True,
+    drag_quad_p_override: Optional[float] = None,
 ) -> RealisticSlungEnv:
     af = cfg["airframe"]
     if wide_train:
         tau_rng = (0.012, 0.028)
         eff_rng = (0.85, 1.08)
         wmax, gstd = 3.5, 0.6
+        dp_rng = (0.001, 0.030)
+        qd_scale_rng = (0.75, 1.25)
+        mot_asym_rng = (0.95, 1.05)
+        hook_rng = (0.02, 0.07)
+        drop_p = 0.03
     else:
         tau_rng = tuple(af["motor_tau_range_s"])
         eff_rng = tuple(af["thrust_eff_range"])
         wmax, gstd = 2.5, 0.4
+        dp_rng = (drag_quad_p_override, drag_quad_p_override) if drag_quad_p_override is not None else None
+        qd_scale_rng = (1.0, 1.0)
+        mot_asym_rng = (1.0, 1.0)
+        hook_rng = None
+        drop_p = 0.0
     env = RealisticSlungEnv(
         cfg,
         num_envs=num_envs,
@@ -147,6 +158,12 @@ def _make_f330_env(
         enable_gust_noise=enable_gust,
         enable_obs_noise=enable_noise,
         cable_damping_override=12.0,
+        motor_asym_range=mot_asym_rng,
+        cable_dropout_prob=drop_p,
+        drag_quad_p_range=dp_rng,
+        drag_quad_p_log_uniform=True,
+        quad_drag_scale_range=qd_scale_rng,
+        hook_offset_range=hook_rng,
     )
     if yaw120:
         attach_fixed_yaw(env, math.radians(120.0))

@@ -47,6 +47,10 @@ class RealisticSlungEnv(SlungLoadEnv):
         motor_tau_down_mult_range: Tuple[float, float] = (1.0, 1.0),
         delay_jitter_steps: int = 0,
         obs_vel_lpf_alpha: float = 1.0,
+        drag_quad_p_range: Optional[Tuple[float, float]] = None,
+        drag_quad_p_log_uniform: bool = True,
+        quad_drag_scale_range: Tuple[float, float] = (1.0, 1.0),
+        hook_offset_range: Optional[Tuple[float, float]] = None,
     ):
         af = cfg.get("airframe", {})
         self.hook_offset_m = float(af.get("hook_offset_m", hook_offset_m)) if hook_offset_m == 0.05 and "hook_offset_m" in af else float(hook_offset_m)
@@ -88,8 +92,27 @@ class RealisticSlungEnv(SlungLoadEnv):
         self.wind_gust = torch.zeros((num_envs, 3), device=dev)
         self.drag_lin_q = torch.tensor(af.get("drag_lin_q", [0.25, 0.25, 0.15]), device=dev, dtype=torch.float32)
         self.drag_quad_q = float(af.get("drag_quad_q", 0.04))
-        # Realistic r=0.05 m sphere/box payload: 0.5 * 1.225 * 0.5 * pi * 0.05^2 = 0.0024 N s^2/m^2
-        self.drag_quad_p = float(af.get("drag_quad_p", 0.0024))
+        self.quad_drag_scale_range = (
+            tuple(af["quad_drag_scale_range"])
+            if (quad_drag_scale_range == (1.0, 1.0) and "quad_drag_scale_range" in af)
+            else quad_drag_scale_range
+        )
+        self.quad_drag_scale = torch.ones((num_envs,), device=dev, dtype=torch.float32)
+        self.hook_offset_range = (
+            tuple(af["hook_offset_range"])
+            if (hook_offset_range is None and "hook_offset_range" in af)
+            else hook_offset_range
+        )
+        self.hook_offset_env = torch.full((num_envs,), self.hook_offset_m, device=dev, dtype=torch.float32)
+        # Realistic r=0.05 m compact payload default: 0.0020 N s^2/m^2; optional range for bulky/irregular parcels
+        self.drag_quad_p_nom = float(af.get("drag_quad_p", 0.0024))
+        self.drag_quad_p_range = (
+            tuple(af["drag_quad_p_range"])
+            if (drag_quad_p_range is None and "drag_quad_p_range" in af)
+            else drag_quad_p_range
+        )
+        self.drag_quad_p_log_uniform = bool(af.get("drag_quad_p_log_uniform", drag_quad_p_log_uniform))
+        self.drag_quad_p = torch.full((num_envs,), self.drag_quad_p_nom, device=dev, dtype=torch.float32)
         self._fixed_wind_override: Optional[torch.Tensor] = None
         self._noise_gen = torch.Generator(device=dev).manual_seed(seed + 77777)
 
@@ -109,9 +132,16 @@ class RealisticSlungEnv(SlungLoadEnv):
         if not m.any():
             return self.get_observations()
 
-        # Shift initial drone z up by hook_offset_m so cable starts taut at equilibrium from under-belly hook
+        if self.hook_offset_range is not None:
+            u_hk = torch.rand(self.num_envs, device=self.device, generator=self.generator)
+            new_hk = self.hook_offset_range[0] + u_hk * (self.hook_offset_range[1] - self.hook_offset_range[0])
+            self.hook_offset_env = torch.where(m, new_hk, self.hook_offset_env)
+        else:
+            self.hook_offset_env = torch.where(m, torch.full_like(self.hook_offset_env, self.hook_offset_m), self.hook_offset_env)
+
+        # Shift initial drone z up by hook_offset_env so cable starts taut at equilibrium from under-belly hook
         pq = self.backend.drone.get_pos().clone()
-        pq[:, 2] = torch.where(m, pq[:, 2] + self.hook_offset_m, pq[:, 2])
+        pq[:, 2] = torch.where(m, pq[:, 2] + self.hook_offset_env, pq[:, 2])
         self.backend.drone.set_pos(pq, zero_velocity=False)
 
         u_tau = torch.rand(self.num_envs, device=self.device, generator=self.generator)
@@ -151,6 +181,21 @@ class RealisticSlungEnv(SlungLoadEnv):
         self.wind_mean = torch.where(m[:, None], new_wm, self.wind_mean)
         self.wind_gust = torch.where(m[:, None], torch.zeros_like(self.wind_gust), self.wind_gust)
 
+        if self.drag_quad_p_range is not None:
+            u_dp = torch.rand(self.num_envs, device=self.device, generator=self.generator)
+            lo_dp, hi_dp = float(self.drag_quad_p_range[0]), float(self.drag_quad_p_range[1])
+            if self.drag_quad_p_log_uniform and lo_dp > 0.0 and hi_dp > lo_dp:
+                new_dp = torch.exp(math.log(lo_dp) + u_dp * (math.log(hi_dp) - math.log(lo_dp)))
+            else:
+                new_dp = lo_dp + u_dp * (hi_dp - lo_dp)
+            self.drag_quad_p = torch.where(m, new_dp, self.drag_quad_p)
+        else:
+            self.drag_quad_p = torch.where(m, torch.full_like(self.drag_quad_p, self.drag_quad_p_nom), self.drag_quad_p)
+
+        u_qd = torch.rand(self.num_envs, device=self.device, generator=self.generator)
+        new_qd = self.quad_drag_scale_range[0] + u_qd * (self.quad_drag_scale_range[1] - self.quad_drag_scale_range[0])
+        self.quad_drag_scale = torch.where(m, new_qd, self.quad_drag_scale)
+
         self.motor_u_phys = torch.where(m[:, None], self.motors.clone(), self.motor_u_phys)
         self.act_queue = torch.where(m[:, None, None], torch.zeros_like(self.act_queue), self.act_queue)
         if mask is None:
@@ -171,6 +216,11 @@ class RealisticSlungEnv(SlungLoadEnv):
                 "act_queue": self.act_queue.clone(),
                 "wind_mean": self.wind_mean.clone(),
                 "wind_gust": self.wind_gust.clone(),
+                "drag_quad_p": self.drag_quad_p.clone(),
+                "quad_drag_scale": self.quad_drag_scale.clone(),
+                "hook_offset_env": self.hook_offset_env.clone(),
+                "_last_qh_obs": self._last_qh_obs.clone(),
+                "_last_qhd_obs": self._last_qhd_obs.clone(),
                 "_vel_q_filt": self._vel_q_filt.clone(),
                 "_qhd_filt": self._qhd_filt.clone(),
             }
@@ -191,6 +241,16 @@ class RealisticSlungEnv(SlungLoadEnv):
         self.act_queue = state["act_queue"].clone()
         self.wind_mean = state["wind_mean"].clone()
         self.wind_gust = state["wind_gust"].clone()
+        if "drag_quad_p" in state:
+            self.drag_quad_p = state["drag_quad_p"].clone()
+        if "quad_drag_scale" in state:
+            self.quad_drag_scale = state["quad_drag_scale"].clone()
+        if "hook_offset_env" in state:
+            self.hook_offset_env = state["hook_offset_env"].clone()
+        if "_last_qh_obs" in state:
+            self._last_qh_obs = state["_last_qh_obs"].clone()
+        if "_last_qhd_obs" in state:
+            self._last_qhd_obs = state["_last_qhd_obs"].clone()
         if "_vel_q_filt" in state:
             self._vel_q_filt = state["_vel_q_filt"].clone()
         if "_qhd_filt" in state:
@@ -230,7 +290,7 @@ class RealisticSlungEnv(SlungLoadEnv):
             self.motor_u_phys = torch.where(active[:, None], u_next.clamp(0.0, 1.0), torch.zeros_like(u_next))
             rpm_eff = _MAX_RPM * self.motor_u_phys * eff_sqrt
 
-            r_hook_w = -self.hook_offset_m * R[:, :, 2]
+            r_hook_w = -self.hook_offset_env[:, None] * R[:, :, 2]
             p_hook = pq + r_hook_w
             v_hook = vq + torch.linalg.cross(omega_w, r_hook_w, dim=-1)
 
@@ -250,8 +310,8 @@ class RealisticSlungEnv(SlungLoadEnv):
             # Body-frame induced rotor drag (exact 3D rotor-plane aerodynamics, SO(2)/D4 equivariant)
             vr_q_b = torch.einsum("bji,bj->bi", R, vr_q)
             F_drag_lin_q = -torch.einsum("bij,bj->bi", R, self.drag_lin_q * vr_q_b)
-            F_drag_q = F_drag_lin_q - self.drag_quad_q * vr_q.norm(dim=-1, keepdim=True) * vr_q
-            F_drag_p = -self.drag_quad_p * vr_p.norm(dim=-1, keepdim=True) * vr_p
+            F_drag_q = self.quad_drag_scale[:, None] * (F_drag_lin_q - self.drag_quad_q * vr_q.norm(dim=-1, keepdim=True) * vr_q)
+            F_drag_p = -self.drag_quad_p[:, None] * vr_p.norm(dim=-1, keepdim=True) * vr_p
 
             self.backend.drone.apply_links_external_wrench(force=F_q_cable + F_drag_q, torque=tau_hook_w, links_idx_local=[0])
             self.backend.payload.apply_links_external_wrench(force=F_p_cable + F_drag_p, links_idx_local=[0])
@@ -267,7 +327,7 @@ class RealisticSlungEnv(SlungLoadEnv):
 
     def get_state_dict(self) -> Dict[str, torch.Tensor]:
         s = super().get_state_dict()
-        r_hook_w = -self.hook_offset_m * s["drone_R"][:, :, 2]
+        r_hook_w = -self.hook_offset_env[:, None] * s["drone_R"][:, :, 2]
         omega_w = self.backend.drone.get_ang()
         p_hook = s["drone_pos"] + r_hook_w
         v_hook = s["drone_vel"] + torch.linalg.cross(omega_w, r_hook_w, dim=-1)
@@ -313,7 +373,7 @@ class RealisticSlungEnv(SlungLoadEnv):
         self._last_qhd_obs = qhd_n.clone()
         sn["cable_dir"] = qh_n
         sn["cable_dir_rate"] = qhd_n
-        r_hook_w = -self.hook_offset_m * s["drone_R"][:, :, 2]
+        r_hook_w = -self.hook_offset_env[:, None] * s["drone_R"][:, :, 2]
         omega_w_n = torch.einsum("bij,bj->bi", s["drone_R"], sn["drone_omega_body"])
         v_hook_n = sn["drone_vel"] + torch.linalg.cross(omega_w_n, r_hook_w, dim=-1)
         sn["payload_pos_obs"] = sn["drone_pos"] + r_hook_w + self.L * qh_n

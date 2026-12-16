@@ -390,19 +390,19 @@
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-val">97.9%</div>
+          <div class="kpi-val">98.9%</div>
           <div class="kpi-label">10-Task OOD Success</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val">2.39 ms</div>
+          <div class="kpi-val">2.40 ms</div>
           <div class="kpi-label">66-Eval Split-ONNX CPU</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val">92.7% vs 53.0%</div>
+          <div class="kpi-val">95.5% vs 58.1%</div>
           <div class="kpi-label">vs. Nominal Rollout-MPC</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val">9.3&times; Lower</div>
+          <div class="kpi-val">6.8&times; Lower</div>
           <div class="kpi-label">D4 Symmetry Error</div>
         </div>
       </div>
@@ -421,7 +421,7 @@
       </figure>
 
       <div class="tldr">
-        <strong>TL;DR:</strong> Instead of rolling out mismatched physics models online, our controller encodes proprioceptive history <em>once per step</em> into a shared (K, V) cache and scores 66 candidate residual action sequences in <strong>2.39 ms</strong> atop a nominal LQR–Flatness controller with a 50 Hz CTBR / 400 Hz inner rate-loop interface—achieving <strong>97.9%</strong> 5-seed OOD success across unknown payloads, gusts, and unseen cable lengths.
+        <strong>TL;DR:</strong> Instead of rolling out mismatched physics models online, our controller encodes proprioceptive history <em>once per step</em> into a shared (K, V) cache and scores 66 candidate residual action sequences in <strong>2.40 ms</strong> atop a nominal LQR–Flatness controller with a 50 Hz CTBR / 400 Hz inner rate-loop interface—achieving <strong>98.9%</strong> 5-seed OOD success across unknown payloads, bulky aerodynamic drag, gusts, and unseen cable lengths.
       </div>
     </div>
   </section>
@@ -492,8 +492,8 @@
             <tr>
               <td>LQR–Flatness (Baseline)</td>
               <td>74.6</td>
-              <td>63.9</td>
-              <td>69.2 &plusmn; 1.5</td>
+              <td>64.0</td>
+              <td>69.3 &plusmn; 1.5</td>
               <td>—</td>
             </tr>
             <tr>
@@ -501,13 +501,13 @@
               <td>—</td>
               <td>—</td>
               <td>—</td>
-              <td>56.0</td>
+              <td>56.3</td>
             </tr>
             <tr>
               <td>DR-PPO (5-Seed RL)</td>
-              <td>72.7 &plusmn; 8.7</td>
-              <td>66.5 &plusmn; 11.7</td>
-              <td>69.6 &plusmn; 10.2</td>
+              <td>72.6 &plusmn; 2.9</td>
+              <td>68.5 &plusmn; 3.2</td>
+              <td>70.6 &plusmn; 2.9</td>
               <td>—</td>
             </tr>
             <tr>
@@ -515,14 +515,14 @@
               <td>—</td>
               <td>—</td>
               <td>—</td>
-              <td>83.2</td>
+              <td>89.3</td>
             </tr>
             <tr class="highlight">
               <td>Ours — MPPI / Hybrid / CEM</td>
-              <td>98.3</td>
-              <td>97.5</td>
-              <td>97.9 &plusmn; 0.8</td>
-              <td>97.5 / 98.1 / 98.4</td>
+              <td>99.3</td>
+              <td>98.5</td>
+              <td>98.9 &plusmn; 0.4</td>
+              <td>98.7 / 98.9 / 99.1</td>
             </tr>
           </tbody>
         </table>
@@ -634,25 +634,16 @@
   <section class="alt">
     <div class="container">
       <div class="sec-head">
-        <h2 class="sec-title">4. Cable-Length Transfer &amp; Real-Time 50 Hz Speed</h2>
-        <p class="sec-sub">Zero-retraining generalization across unseen cable lengths and sub-3 ms onboard split-ONNX inference.</p>
+        <h2 class="sec-title">4. Cable-Length Transfer, Bulky Payload Drag &amp; 50 Hz Speed</h2>
+        <p class="sec-sub">Zero-retraining cable-length transfer, bulky/irregular aerodynamic drag &amp; multi-DR stress, and sub-3 ms split-ONNX inference.</p>
       </div>
 
-      <div class="two-col">
-        <figure class="fig-card">
-          <img src="assets/fig_froude_scaling.png" alt="Zero-shot cable-length transfer" />
-          <figcaption>
-            <strong>Zero-Shot Cable-Length Transfer (0.30 m – 1.50 m).</strong> Sustains &gt;94% success across 0.45–1.20 m with zero retraining.
-          </figcaption>
-        </figure>
-
-        <figure class="fig-card">
-          <img src="assets/fig_runtime.png" alt="50 Hz runtime latency and batch scaling" />
-          <figcaption>
-            <strong>50 Hz Control-Cycle Latency.</strong> 2.47 ms GPU / 2.38 ms 4-thread split-ONNX CPU vs. 23.68 ms RK2 rollout.
-          </figcaption>
-        </figure>
-      </div>
+      <figure class="fig-card">
+        <img src="assets/fig_gen_drag_runtime.png" alt="Cable-length transfer, bulky payload drag, and 50 Hz runtime latency" />
+        <figcaption>
+          <strong>Generalization &amp; Real-Time Latency (5 Seeds).</strong> Sustains &gt;95% across 0.45–1.20 m cable lengths, leads LQR/Hist-TF up to pure-OOD 20&times; bulky drag and all-DR stress, and scores 66 sequences in 2.34 ms GPU / 2.40 ms 4-thread split-ONNX CPU.
+        </figcaption>
+      </figure>
     </div>
   </section>
 
