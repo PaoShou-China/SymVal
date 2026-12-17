@@ -79,9 +79,30 @@ INDOOR MOCAP FILMING FLOORPLAN (2 Cameras · Half-Day Shoot)
 
 ### Scene 2 — Core Idea, Architecture & Real-to-Sim-to-Real Pipeline (`0:20–0:48`)
 
-> **Visual Reference (animate Fig. 2 in three progressive highlights, followed by a 4× sped-up SysID flight clip):**
+```text
+[ONLINE 50 Hz LOOP — 2.40 ms CPU Split-ONNX | ZERO ONLINE ROLLOUTS]
+========================================================================================
+  32-Step History H_t ---> +---------------------+
+                           | 1x History Encoder  |--- shared (K, V) cache ---+
+                           +---------------------+                           |
+                                                                             v
+  Baseline LQR-Flat -----> a_fb(x_t)                      +---------------------------+
+                                  |                       |  Sequence Value Critic    |
+  66 Residual Splines ------------+---------------------> |  Scores 32 + 32 + 2 cands |
+  (2-Stage MPPI/CEM)                                      |  + Zero-Residual Fallback |
+                                                          +-------------+-------------+
+                                                                        |
+                                                                        v
+                                            a_des,t = a_fb(x_t) + R_psi * Delta_a_sel
+                                                    ---> 400 Hz Pixhawk CTBR Loop
 
-![Scene 2 Visual Reference — Rollout-Free Architecture and Offline Supervision](docs/assets/fig_arch.png)
+[OFFLINE SUPERVISION & REAL-TO-SIM-TO-REAL CALIBRATION]
+========================================================================================
+  3-min Empty-Quad    Identify thrust,    Genesis Matched Branches     Decomposed Cost
+  Mocap Flight    --> drag & rate lag --> (1 Snapshot -> 32 Rollouts)  + All-Pairs L_diff
+                                                                            |
+                                          Export Frozen Split-ONNX <--------+
+```
 
 - **Camera & Visual Direction:**
   - `0:20–0:30`: Highlight the bottleneck of rollout-based MPC (`>134 ms` per step at 50 Hz; mis-ranked candidates under mass/drag mismatch) and reveal the core insight: **sampling-based selection depends only on cost differences among candidates sharing the same history**.
