@@ -163,9 +163,17 @@ INDOOR MOCAP FILMING FLOORPLAN (2 Cameras · Half-Day Shoot)
 
 ### Scene 5 — Real-World Exp. 3: Lateral Industrial Fan-Gust Rejection (`1:18–1:30`)
 
-> **Visual Reference (simulation gust baseline for layout consistency):**
-
-![Scene 5 Visual Reference — Lateral Gust Rejection and Operating Envelope](docs/assets/fig_wind_env.png)
+```text
+[1:18-1:21 Cam 2 Close-Up]                 [1:21-1:30 Cam 1 Split-Screen]
++------------------------+     +---------------------------+---------------------------+
+|  Industrial Fan (HIGH) |     |  LQR-Flat (Baseline)      |  Ours (Rollout-Free)      |
+|  [===] ~~~~~> (ribbon) | --> |  Fan --->  [Quad]         |  Fan ---> [Quad] (leans)  |
+|  Visible airflow proof |     |               \  drifts   |             |    holds    |
+|                        |     |                O downwind |             O    target   |
++------------------------+     +---------------------------+---------------------------+
+                               | Overlay: Peak lateral excursion |y_p| (-53% in sim)   |
+                               +-------------------------------------------------------+
+```
 
 - **Camera & Visual Direction:**
   - `1:18–1:21`: **Cam 2 close-up** of the industrial floor fan switching to high speed with a **bright red ribbon** streaming horizontally from the grille (instant visual proof of airflow).
@@ -178,9 +186,15 @@ INDOOR MOCAP FILMING FLOORPLAN (2 Cameras · Half-Day Shoot)
 
 ### Scene 6 — Real-World Exp. 4: Zero-Shot Cable-Length Transfer (`1:30–1:42`)
 
-> **Visual Reference (simulation cable transfer & bulky-drag scaling):**
-
-![Scene 6 Visual Reference — Zero-Shot Cable Transfer, Bulky Drag, and Latency](docs/assets/fig_gen_drag_runtime.png)
+```text
+[1:30-1:33 Cam 2 Close-Up]                 [1:33-1:42 Cam 1 Wide Shot]
++------------------------+     +-------------------------------------------------------+
+|  Swap Cable Length     |     |  Ours (Zero Retraining, L != L_0)                     |
+|  L_0 (0.60m) -> L_new  | --> |  [Quad]  =========>  180° Turnaround  =========> Stop |
+|  No model retraining   |     |    |  (shorter/longer pendulum period T_p)            |
+|                        |     |    O  clean swing damping & terminal settle           |
++------------------------+     +-------------------------------------------------------+
+```
 
 - **Camera & Visual Direction:**
   - `1:30–1:33`: **Cam 2 close-up** swapping the nominal cable `L_0` for a shorter/longer low-stretch cable (`Zero Retraining`).
@@ -193,9 +207,18 @@ INDOOR MOCAP FILMING FLOORPLAN (2 Cameras · Half-Day Shoot)
 
 ### Scene 7 — Large-Scale Simulation Validation & Key Ablations (`1:42–1:55`)
 
-> **Visual Reference (fast-cut simulation highlight paired with crisp metric callouts):**
-
-![Scene 7 Visual Reference — Calibration and Search Ablation](docs/assets/fig_mechanisms.png)
+```text
++-----------------------------------+-----------------------------------+
+|  Genesis 2x2 Extreme Flight Grid  |  Key Quantitative Highlights      |
+|  +---------------+---------------+ |                                   |
+|  | 3D Climb Whip |  135° Hairpin | |  [1] 98.9%  10-Task OOD Success   |
+|  |               |               | |             (vs. 69.3% LQR-Flat)  |
+|  +---------------+---------------+ |                                   |
+|  | 3.0 m/s Gust  | 20x OOD Drag  | |  [2] 42% -> 97%  L_diff Ablation  |
+|  |               |               | |                                   |
+|  +---------------+---------------+ |  [3] 2.40 ms  4-Thread CPU ONNX   |
++-----------------------------------+-----------------------------------+
+```
 
 - **Camera & Visual Direction:**
   - `1:42–1:55`: Fast 2×2 grid of Genesis extreme-regime flights (`3D Climb Whip`, `135° Hairpin`, `3.0 m/s Gust`, `20× OOD Bulky Drag`) on the left, while three crisp academic metric cards animate cleanly on the right:
