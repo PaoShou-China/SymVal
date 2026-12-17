@@ -10,7 +10,39 @@
 
 ## 1. Visual Timeline & Indoor Mocap Filming Layout
 
-![Hardware-First Video Timeline and Mocap Filming Layout](docs/assets/video_storyboard_timeline.png)
+```text
+VIDEO TIMELINE (2:00 Total  |  ~70% Real-World Hardware  ·  23% Method/SysID  ·  11% Sim)
+========================================================================================
+0:00      0:20            0:48       1:04      1:18      1:30      1:42      1:55   2:00
+|=========|===============|==========|=========|=========|=========|=========|======|
+| S1 (20s)|   S2 (28s)    | S3 (16s) | S4 (14s)| S5 (12s)| S6 (12s)| S7 (13s)| S8   |
+|  180°   | Method +      | Paired   | Blind   | Fan     | Cable   | Large-  |Outro |
+|  Hook   | 3-min SysID   | 180° Rev | Box Swap| Gust    | Transfer| Scale   |      |
+|  [HW]   | [Method+HW]   | [HW]     | [HW]    | [HW]    | [HW]    | [Sim]   |      |
+========================================================================================
+
+
+INDOOR MOCAP FILMING FLOORPLAN (2 Cameras · Half-Day Shoot)
+========================================================================================
++-------------------------------------------------------+   RECORDING CHECKLIST
+|  Indoor Mocap Volume (400 Hz CTBR + 50 Hz ONNX)       |   ----------------------------
+|                                                       |   [x] Bright orange/yellow tape
+|                  +-------------------+                |       wrapped on payload
+|                  |  Industrial Fan   |                |   [x] High-contrast floor tape
+|                  |  (+ Red Ribbon)   |                |       along flight corridor
+|                  +---------+---------+                |   [x] Synced ROS 2 bag (N=3)
+|                            | airflow                  |       for live telemetry plot
+|                            v                          |   [x] Uncut clip for blind
+|    (Start) ==================================> (180°) |       heavy & bulky-box swap
+|    Hover       Floor Reference Tape         Turnaround|   [x] 0.35x slow-mo at peak
+|                                                       |       post-braking return swing
+|   +-----------------------+  +--------------------+   |   [x] Double-blind cut: no
+|   | Cam 1: Locked Tripod  |  | Cam 2: Handheld    |   |       names or repo IDs
+|   | (4K 60fps, fixed)     |  | (4x 5s close-ups)  |   |
+|   +-----------------------+  +--------------------+   |
++-------------------------------------------------------+
+========================================================================================
+```
 
 | Time | Scene | Footage Type | Core Message |
 |---|---|---|---|
@@ -65,9 +97,16 @@
 
 ### Scene 3 — Real-World Exp. 1: Paired 180° Aggressive Reversal (`0:48–1:04`)
 
-> **Visual Reference (target layout matching Fig. 8a–c):**
-
-![Scene 3–6 Visual Reference — Hardware Evaluation Plan and Comparative Layout](docs/assets/fig_sim2real_photo.png)
+```text
++-----------------------+-----------------------+-----------------------+
+|  LQR-Flat (Baseline)  |   L1-LQR (Adaptive)   |  Ours (Rollout-Free)  |
+|   [Cam 1 Fixed Shot]  |   [Cam 1 Fixed Shot]  |   [Cam 1 Fixed Shot]  |
+|   Large overshoot     |   Residual swing      |   Fastest settling    |
++-----------------------+-----------------------+-----------------------+
+| Live Mocap Telemetry Overlay: |e_p(t)| (m) & Cable Angle theta(t) (°) |
+|   --- LQR-Flat   -.- L1-LQR   ___ Ours   ... 5° settling threshold    |
++-----------------------------------------------------------------------+
+```
 
 - **Camera & Visual Direction:**
   - `0:48–1:02`: **Three-way horizontal split-screen** from **Cam 1 (locked tripod)**: `LQR–Flat` vs. `L1-LQR` vs. `Ours` executing the exact same 180° reversal trajectory along the floor reference tape.
