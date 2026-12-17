@@ -61,9 +61,20 @@ INDOOR MOCAP FILMING FLOORPLAN (2 Cameras · Half-Day Shoot)
 
 ### Scene 1 — Real-Flight Opening Hook (`0:00–0:20`)
 
-> **Visual Reference (replace with locked-tripod real-flight side-by-side clip once recorded):**
-
-![Scene 1 Visual Reference — Agile 180° Reversal Comparison](docs/assets/fig_teaser.png)
+```text
++-----------------------------------+-----------------------------------+
+|  LQR-Flat (Baseline)              |  Ours (Rollout-Free, 50 Hz ONNX)  |
+|                                   |                                   |
+|        [Quadrotor]                |            [Quadrotor]            |
+|           /                       |                |                  |
+|          /   180° braking         |                |  anticipatory    |
+|         /    return swing         |                |  damping         |
+|        O  <-- large overshoot     |                O  <-- settles fast|
+|                                   |                                   |
+|  [0.35x Slow-Mo @ Peak Swing]     |  [0.35x Slow-Mo @ Peak Swing]     |
+|  Large pendulum excursion         |  Tight swing suppression          |
++-----------------------------------+-----------------------------------+
+```
 
 - **Camera & Visual Direction:**
   - `0:00–0:03`: Clean white title card fades in (paper title only; no author names for double-blind submission).
